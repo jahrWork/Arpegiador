@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "updatedAt": 1796333449951,
+  "activeUserPatternId": "p_mx7z2p7k_7mc6",
+  "userPatterns": [
+    {
+      "id": "p_mx7xotlw_c473",
+      "name": "knights_of_cydonia",
+      "steps": [
+        2,
+        1,
+        2,
+        3,
+        4,
+        3,
+        2,
+        1
+      ],
+      "bpm": 134,
+      "rateId": "1/16",
+      "octaves": 1,
+      "gate": 75,
+      "swing": 0,
+      "fixedVelocityMode": false,
+      "fixedVelocity": 100
+    },
+    {
+      "id": "p_mx7xvivd_0z2m",
+      "name": "test",
+      "steps": [
+        1,
+        2,
+        3,
+        4,
+        3,
+        2,
+        1,
+        2
+      ],
+      "bpm": 146,
+      "rateId": "1/8",
+      "octaves": 2,
+      "gate": 28,
+      "swing": 0,
+      "fixedVelocityMode": false,
+      "fixedVelocity": 100
+    },
+    {
+      "id": "p_mx7z2p7k_7mc6",
+      "name": "escala",
+      "steps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "bpm": 117,
+      "rateId": "1/4",
+      "octaves": 4,
+      "gate": 75,
+      "swing": 0,
+      "fixedVelocityMode": false,
+      "fixedVelocity": 100
+    }
+  ]
+}

@@ -1,0 +1,3017 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>CK61 ARP — Arpegiador de Acordes MIDI</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --panel: #131722;
+      --card: #1a2030;
+      --border: #252c3d;
+      --border-strong: #37415a;
+      --text: #e2e8f0;
+      --muted: #8a97ad;
+      --dim: #5b667a;
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.16);
+      --cyan: #22d3ee;
+      --cyan-soft: rgba(34, 211, 238, 0.15);
+      --emerald: #10b981;
+      --emerald-soft: rgba(16, 185, 129, 0.16);
+      --red: #ef4444;
+      --red-soft: rgba(239, 68, 68, 0.16);
+      --radius: 14px;
+      --radius-sm: 10px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    button, select, input {
+      font: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--card);
+      border-radius: var(--radius-sm);
+      transition: background-color 0.12s, border-color 0.12s, transform 0.08s, color 0.12s;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button:active { transform: scale(0.97); }
+    button:hover { border-color: var(--border-strong); }
+
+    select {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
+      font-size: 13px;
+      color: var(--text);
+      outline: none;
+    }
+
+    select:focus { border-color: var(--cyan); }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--amber);
+      cursor: pointer;
+      margin: 0;
+    }
+
+    input[type="range"].cyan-range { accent-color: var(--cyan); }
+    input[type="range"]:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .hidden { display: none !important; }
+
+    /* Cabecera */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(19, 23, 34, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+    }
+
+    .topbar-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #0b0e14;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 14px;
+      letter-spacing: -0.5px;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand-title h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-title h1 span { color: var(--amber); }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+    }
+
+    .badge.ok {
+      background: var(--emerald-soft);
+      border-color: rgba(16, 185, 129, 0.4);
+      color: #6ee7b7;
+    }
+
+    .badge.warn {
+      background: var(--amber-soft);
+      border-color: rgba(245, 158, 11, 0.4);
+      color: #fcd34d;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .leds {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 11px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .led-item { display: flex; align-items: center; gap: 5px; }
+
+    .led-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #2e374b;
+      transition: background-color 0.06s, box-shadow 0.06s;
+    }
+
+    .led-dot.in-on { background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
+    .led-dot.out-on { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+
+    .btn-top {
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-power.active {
+      background: var(--emerald-soft);
+      border-color: rgba(16, 185, 129, 0.45);
+      color: #6ee7b7;
+    }
+
+    .btn-power .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--dim);
+    }
+
+    .btn-power.active .dot {
+      background: var(--emerald);
+      box-shadow: 0 0 8px var(--emerald);
+    }
+
+    .btn-panic {
+      background: var(--red-soft);
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+    }
+
+    .btn-panic:hover { background: rgba(239, 68, 68, 0.25); }
+
+    /* Banner sin MIDI */
+    .midi-banner {
+      background: rgba(245, 158, 11, 0.1);
+      border-bottom: 1px solid rgba(245, 158, 11, 0.3);
+      padding: 10px 16px;
+      font-size: 13px;
+      color: #fde68a;
+    }
+
+    .midi-banner-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .midi-banner p { margin: 0; line-height: 1.4; }
+
+    /* Layout principal */
+    .container {
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 14px 16px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-title::before {
+      content: "";
+      width: 4px;
+      height: 14px;
+      border-radius: 4px;
+      background: var(--amber);
+    }
+
+    .panel-title.cyan::before { background: var(--cyan); }
+
+    /* Barra MIDI */
+    .midi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .midi-tools {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .btn-amber-soft {
+      background: var(--amber-soft);
+      border-color: rgba(245, 158, 11, 0.45);
+      color: #fcd34d;
+    }
+
+    .toggle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle-pill input { accent-color: var(--amber); width: 15px; height: 15px; cursor: pointer; }
+
+    /* Grid principal 2 columnas */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 14px;
+    }
+
+    /* Botones Hold / Retrig */
+    .arp-flags {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-flag {
+      padding: 7px 13px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .btn-flag.on-cyan {
+      background: var(--cyan);
+      border-color: var(--cyan);
+      color: #0b0e14;
+    }
+
+    .btn-flag.on-cyan-soft {
+      background: var(--cyan-soft);
+      border-color: rgba(34, 211, 238, 0.45);
+      color: #67e8f9;
+    }
+
+    /* Cuadrícula de patrones 3x3 */
+    .pattern-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .pattern-btn {
+      padding: 10px 11px;
+      text-align: left;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .pattern-btn .p-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .pattern-btn .p-sub {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--dim);
+    }
+
+    .pattern-btn.active {
+      background: var(--amber-soft);
+      border-color: var(--amber);
+    }
+
+    .pattern-btn.active .p-name { color: #fde68a; }
+    .pattern-btn.active .p-sub { color: var(--amber); }
+
+    /* Editor de patrón personalizado */
+    .custom-box {
+      margin-top: 0;
+      padding: 12px;
+      background: var(--bg);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: var(--radius-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .custom-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #fcd34d;
+    }
+
+    .custom-steps-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      min-height: 36px;
+      align-items: center;
+    }
+
+    .step-chip {
+      min-width: 34px;
+      height: 34px;
+      padding: 0 9px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 800;
+      background: var(--card);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text);
+    }
+
+    .step-chip.rest { color: var(--muted); border-style: dashed; }
+
+    .step-chip.playing {
+      background: var(--cyan);
+      border-color: var(--cyan);
+      color: #0b0e14;
+      box-shadow: 0 0 10px rgba(34, 211, 238, 0.45);
+    }
+
+    .custom-pad {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .pad-btn {
+      min-width: 38px;
+      padding: 7px 10px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .custom-presets {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .preset-chip {
+      padding: 4px 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      background: var(--panel);
+    }
+
+    .custom-hint {
+      margin: 0;
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    /* Patrones guardados por el usuario */
+    #userPatternsGrid:not(.hidden) + .custom-box {
+      margin-top: 12px;
+    }
+
+    .empty-steps-hint {
+      font-size: 12px;
+      color: var(--dim);
+    }
+
+    .user-pattern-item {
+      position: relative;
+      display: flex;
+    }
+
+    .user-pattern-card {
+      width: 100%;
+      padding-right: 48px;
+    }
+
+    .user-pattern-card .p-name,
+    .user-pattern-card .p-sub {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .up-actions {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      display: flex;
+      gap: 3px;
+    }
+
+    .up-icon-btn {
+      width: 20px;
+      height: 20px;
+      padding: 0;
+      border-radius: 6px;
+      font-size: 11px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    .up-icon-btn:hover { color: var(--text); border-color: var(--border-strong); }
+    .up-icon-btn.del:hover { color: #fca5a5; border-color: rgba(239, 68, 68, 0.5); }
+
+    .custom-save-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .text-input {
+      flex: 1;
+      min-width: 160px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 7px 10px;
+      font-size: 12px;
+      color: var(--text);
+      outline: none;
+    }
+
+    .text-input:focus { border-color: var(--amber); }
+
+    .json-sync-bar {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .json-sync-status {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .json-sync-status.ok { color: #6ee7b7; }
+    .json-sync-status.warn { color: #fcd34d; }
+
+    .json-sync-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    /* Columna derecha: Tempo y Motor */
+    .engine-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .subcard {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .bpm-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .bpm-val {
+      font-family: var(--font-mono);
+      font-size: 30px;
+      font-weight: 800;
+      color: var(--amber);
+      line-height: 1;
+    }
+
+    .bpm-unit {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      margin-left: 4px;
+    }
+
+    .bpm-btns { display: flex; gap: 6px; }
+
+    .btn-sq {
+      width: 36px;
+      height: 36px;
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .btn-tap {
+      height: 36px;
+      padding: 0 12px;
+      font-size: 12px;
+      font-weight: 800;
+      background: var(--amber-soft);
+      border-color: rgba(245, 158, 11, 0.45);
+      color: #fcd34d;
+    }
+
+    .seg-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 5px;
+      display: block;
+    }
+
+    .rate-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .oct-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .seg-btn {
+      padding: 8px 4px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--bg);
+      text-align: center;
+    }
+
+    .seg-btn.active-cyan {
+      background: var(--cyan);
+      border-color: var(--cyan);
+      color: #0b0e14;
+    }
+
+    .seg-btn.active-amber {
+      background: var(--amber);
+      border-color: var(--amber);
+      color: #0b0e14;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .slider-head strong {
+      font-family: var(--font-mono);
+      color: var(--cyan);
+    }
+
+    /* Monitor y Teclado Virtual */
+    .monitor-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .monitor-pills {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mon-pill {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 7px 12px;
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .mon-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .mon-chord {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--cyan);
+    }
+
+    .mon-notes {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .mon-out {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--amber);
+      min-width: 34px;
+    }
+
+    .kbd-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .kbd-range {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      min-width: 52px;
+      text-align: center;
+      color: var(--text);
+    }
+
+    .keyboard {
+      position: relative;
+      width: 100%;
+      height: 148px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 6px;
+      overflow: hidden;
+      touch-action: none;
+      user-select: none;
+    }
+
+    .white-row {
+      display: flex;
+      width: 100%;
+      height: 100%;
+      gap: 3px;
+    }
+
+    .vk-key {
+      padding: 0;
+      margin: 0;
+      touch-action: none;
+      user-select: none;
+      transition: background-color 0.06s;
+    }
+
+    .vk-white {
+      flex: 1;
+      height: 100%;
+      background: #eef2f6;
+      border: 1px solid #94a3b8;
+      border-radius: 0 0 8px 8px;
+      color: #475569;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .vk-white:hover { background: #ffffff; }
+    .vk-white.held { background: #22d3ee; color: #0b0e14; border-color: #0891b2; }
+    .vk-white.sounding { background: #f59e0b; color: #0b0e14; border-color: #d97706; }
+
+    .vk-black {
+      position: absolute;
+      top: 6px;
+      height: 58%;
+      background: #111827;
+      border: 1px solid #334155;
+      border-radius: 0 0 6px 6px;
+      z-index: 10;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+    }
+
+    .vk-black:hover { background: #1e293b; }
+    .vk-black.held { background: #06b6d4; border-color: #67e8f9; }
+    .vk-black.sounding { background: #f59e0b; border-color: #fde68a; }
+
+    .kbd-hint {
+      margin: 8px 0 0;
+      text-align: center;
+      font-size: 11px;
+      color: var(--dim);
+    }
+
+    /* Modal Guía */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(5, 7, 12, 0.78);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 560px;
+      background: var(--panel);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .modal-head h2 { margin: 0; font-size: 16px; font-weight: 800; }
+
+    .modal-body {
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--text);
+    }
+
+    .modal-body ol, .modal-body ul {
+      padding-left: 18px;
+      margin: 8px 0;
+    }
+
+    .modal-body li { margin-bottom: 6px; }
+
+    .modal-body code {
+      font-family: var(--font-mono);
+      background: var(--bg);
+      padding: 2px 5px;
+      border-radius: 5px;
+      font-size: 12px;
+      color: #fcd34d;
+    }
+
+    /* Toasts */
+    .toast-wrap {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+      max-width: 340px;
+    }
+
+    .toast {
+      padding: 9px 13px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--card);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+      transition: opacity 0.25s, transform 0.25s;
+    }
+
+    .toast.ok { border-color: rgba(16, 185, 129, 0.5); color: #a7f3d0; }
+    .toast.warn { border-color: rgba(245, 158, 11, 0.5); color: #fde68a; }
+    .toast.err { border-color: rgba(239, 68, 68, 0.5); color: #fecaca; }
+    .toast.fade { opacity: 0; transform: translateY(6px); }
+
+    @media (max-width: 900px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 680px) {
+      .midi-grid { grid-template-columns: 1fr; }
+      .pattern-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .rate-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .two-col { grid-template-columns: 1fr; }
+      .keyboard { height: 124px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- CABECERA -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon">CK</div>
+        <div>
+          <div class="brand-title">
+            <h1>CK61 <span>ARP</span></h1>
+            <span id="midiStatusBadge" class="badge">Iniciando MIDI…</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <div class="leds" title="Actividad MIDI">
+          <div class="led-item"><span id="ledIn" class="led-dot"></span>IN</div>
+          <div class="led-item"><span id="ledOut" class="led-dot"></span>OUT</div>
+        </div>
+
+        <button id="btnPower" type="button" class="btn-top btn-power active">
+          <span class="dot"></span>
+          <span id="powerText">ARP ACTIVO</span>
+        </button>
+
+        <button id="btnPanic" type="button" class="btn-top btn-panic" title="Detener arpegio y enviar All Notes Off">
+          PANIC
+        </button>
+
+        <button id="btnGuide" type="button" class="btn-top">Guía</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- AVISO CONDICIONAL SI WEB MIDI NO ESTÁ DISPONIBLE -->
+  <div id="noMidiBanner" class="midi-banner hidden">
+    <div class="midi-banner-inner">
+      <p id="noMidiBannerText">
+        <strong>Web MIDI no disponible en este navegador:</strong> Se ha activado el <strong>Audio Preview interno</strong>.
+        Para conectar tu Yamaha CK61 por USB abre este archivo en <strong>Chrome / Edge</strong> (PC) o <strong>Web MIDI Browser</strong> (iPad Pro).
+      </p>
+      <button id="btnOpenGuideFromBanner" type="button" class="btn-sm btn-amber-soft">Ver pasos</button>
+    </div>
+  </div>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="container">
+
+    <!-- CONEXIÓN MIDI -->
+    <section class="panel">
+      <div class="panel-header">
+        <h2 class="panel-title cyan">Conexión MIDI · Yamaha CK61</h2>
+        <div class="midi-tools">
+          <button id="btnRefreshMidi" type="button" class="btn-sm">↻ Detectar</button>
+          <button id="btnLocalOff" type="button" class="btn-sm btn-amber-soft" title="CC 122 = 0: evita notas duplicadas al arpegiar">Local OFF</button>
+          <button id="btnLocalOn" type="button" class="btn-sm" title="CC 122 = 127: devuelve el control directo al teclado">Local ON</button>
+          <label class="toggle-pill">
+            <input id="chkPreviewAudio" type="checkbox">
+            <span>Audio Preview</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="midi-grid">
+        <div class="field">
+          <label for="selMidiIn">Entrada MIDI (Omni)</label>
+          <select id="selMidiIn">
+            <option value="">— Seleccionar Entrada —</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="selMidiOut">Salida MIDI</label>
+          <select id="selMidiOut">
+            <option value="">— Seleccionar Salida —</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="selOutCh">Canal Salida</label>
+          <select id="selOutCh"></select>
+        </div>
+      </div>
+    </section>
+
+    <!-- PATRONES + MOTOR -->
+    <div class="main-grid">
+
+      <!-- IZQUIERDA: MIS PATRONES -->
+      <section class="panel">
+        <div class="panel-header">
+          <h2 id="userPatternsTitle" class="panel-title">Mis Patrones</h2>
+          <div class="arp-flags">
+            <button id="btnNewUserPattern" type="button" class="btn-flag on-amber-soft" style="background:var(--amber-soft); border-color:rgba(245,158,11,0.45); color:#fcd34d;">+ Nuevo patrón</button>
+            <button id="btnLatch" type="button" class="btn-flag">HOLD: OFF</button>
+            <button id="btnRetrigger" type="button" class="btn-flag on-cyan-soft">RETRIG: ON</button>
+          </div>
+        </div>
+
+        <div id="userPatternsGrid" class="pattern-grid hidden"></div>
+
+        <!-- EDITOR DE PATRÓN PERSONALIZADO -->
+        <div id="customBox" class="custom-box">
+          <div class="custom-head">
+            <span>Secuencia del patrón</span>
+            <div style="display:flex; gap:6px;">
+              <button id="btnCustomBack" type="button" class="btn-sm">← Borrar</button>
+              <button id="btnCustomClear" type="button" class="btn-sm">Limpiar</button>
+              <button id="btnCancelEdit" type="button" class="btn-sm hidden">Cancelar</button>
+            </div>
+          </div>
+
+          <div id="customStepsRow" class="custom-steps-row"></div>
+
+          <div class="custom-pad">
+            <button type="button" class="pad-btn" data-step-add="1">1</button>
+            <button type="button" class="pad-btn" data-step-add="2">2</button>
+            <button type="button" class="pad-btn" data-step-add="3">3</button>
+            <button type="button" class="pad-btn" data-step-add="4">4</button>
+            <button type="button" class="pad-btn" data-step-add="5">5</button>
+            <button type="button" class="pad-btn" data-step-add="6">6</button>
+            <button type="button" class="pad-btn" data-step-add="0">— Silencio</button>
+          </div>
+
+          <div class="custom-presets">
+            <span>Plantillas:</span>
+            <button type="button" class="preset-chip" data-preset="1,3,2,3">1-3-2-3</button>
+            <button type="button" class="preset-chip" data-preset="1,2,3,2">1-2-3-2</button>
+            <button type="button" class="preset-chip" data-preset="1,3,2,4">1-3-2-4</button>
+            <button type="button" class="preset-chip" data-preset="1,2,1,3,2,3">1-2-1-3-2-3</button>
+          </div>
+
+          <div class="custom-save-row">
+            <input id="inpCustomName" class="text-input" type="text" maxlength="24" placeholder="Nombre del patrón (ej. Balada 1)">
+            <button id="btnSavePattern" type="button" class="btn-sm btn-amber-soft">Guardar patrón</button>
+            <button id="btnSaveAsNewPattern" type="button" class="btn-sm hidden">Guardar como nuevo</button>
+          </div>
+
+          <p class="custom-hint">
+            1 = nota más grave del acorde. Si el número supera las notas pulsadas, sube a la siguiente octava. Al guardar se conservan también tempo, división, octavas, gate, swing y dinámica. Haz clic en un paso para quitarlo.
+          </p>
+        </div>
+
+        <div class="json-sync-bar">
+          <span id="jsonSyncStatus" class="json-sync-status">JSON: Local</span>
+          <div class="json-sync-actions">
+            <button id="btnLinkJson" type="button" class="btn-sm hidden" title="Vincular patrones.json para guardar automáticamente">Vincular JSON</button>
+            <button id="btnImportJson" type="button" class="btn-sm">Importar JSON</button>
+            <button id="btnExportJson" type="button" class="btn-sm">Exportar JSON</button>
+            <input id="fileImportJson" type="file" accept=".json,application/json" class="hidden">
+          </div>
+        </div>
+      </section>
+
+      <!-- DERECHA: TEMPO Y MOTOR -->
+      <section class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Tempo y Motor</h2>
+        </div>
+
+        <div class="engine-stack">
+          <!-- BPM -->
+          <div class="subcard">
+            <div class="bpm-row">
+              <div>
+                <span class="seg-label" style="margin-bottom:2px;">Tempo</span>
+                <div>
+                  <span id="bpmDisplay" class="bpm-val">110</span>
+                  <span class="bpm-unit">BPM</span>
+                </div>
+              </div>
+              <div class="bpm-btns">
+                <button id="btnBpmDown" type="button" class="btn-sq">−</button>
+                <button id="btnBpmUp" type="button" class="btn-sq">+</button>
+                <button id="btnTapTempo" type="button" class="btn-tap">TAP</button>
+              </div>
+            </div>
+            <input id="rngBpm" type="range" min="40" max="240" value="110">
+          </div>
+
+          <!-- DIVISIÓN -->
+          <div>
+            <span class="seg-label">División (Rate)</span>
+            <div id="rateButtons" class="rate-grid"></div>
+          </div>
+
+          <!-- OCTAVAS -->
+          <div>
+            <span class="seg-label">Octavas</span>
+            <div id="octaveButtons" class="oct-grid"></div>
+          </div>
+
+          <!-- GATE + SWING -->
+          <div class="two-col">
+            <div class="subcard">
+              <div class="slider-head">
+                <span>Gate</span>
+                <strong id="gateDisplay">75%</strong>
+              </div>
+              <input id="rngGate" class="cyan-range" type="range" min="15" max="98" value="75">
+            </div>
+
+            <div class="subcard">
+              <div class="slider-head">
+                <span>Swing</span>
+                <strong id="swingDisplay">0%</strong>
+              </div>
+              <input id="rngSwing" class="cyan-range" type="range" min="0" max="70" value="0">
+            </div>
+          </div>
+
+          <!-- VELOCIDAD -->
+          <div class="subcard">
+            <div class="slider-head">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span>Velocidad</span>
+                <button id="btnVelMode" type="button" class="btn-sm" style="padding:3px 8px; font-size:11px; color:#fcd34d;">Dinámica teclado</button>
+              </div>
+              <strong id="velDisplay" style="color:var(--amber);">100</strong>
+            </div>
+            <input id="rngVelocity" type="range" min="10" max="127" value="100" disabled>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- MONITOR DE ACORDE Y TECLADO TÁCTIL -->
+    <section class="panel">
+      <div class="monitor-bar">
+        <div class="monitor-pills">
+          <div class="mon-pill">
+            <span class="mon-label">Acorde</span>
+            <span id="monitorChord" class="mon-chord">—</span>
+            <span id="monitorNotes" class="mon-notes"></span>
+          </div>
+          <div class="mon-pill">
+            <span class="mon-label">Sonando</span>
+            <span id="monitorOut" class="mon-out">—</span>
+          </div>
+        </div>
+
+        <div class="kbd-controls">
+          <button id="btnKbdOctDown" type="button" class="btn-sm">− Oct</button>
+          <span id="kbdOctLabel" class="kbd-range">C3–C5</span>
+          <button id="btnKbdOctUp" type="button" class="btn-sm">+ Oct</button>
+          <button id="btnStopHold" type="button" class="btn-sm btn-panic">Soltar</button>
+        </div>
+      </div>
+
+      <div id="virtualKeyboard" class="keyboard"></div>
+      <p class="kbd-hint">
+        Toca varias notas en tu Yamaha CK61, en el teclado táctil o con el teclado del ordenador (A–L y W, E, T, Y, U, O).
+      </p>
+    </section>
+
+  </main>
+
+  <!-- MODAL GUÍA -->
+  <div id="guideModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>Guía rápida · Yamaha CK61 + iPad / PC</h2>
+        <button id="btnCloseGuide" type="button" class="btn-sm">Cerrar</button>
+      </div>
+      <div class="modal-body">
+        <ol>
+          <li>Conecta el <strong>Yamaha CK61</strong> por USB al ordenador o al iPad Pro (con adaptador USB-C).</li>
+          <li>En <strong>PC/Mac</strong> abre este archivo en Chrome o Edge. En <strong>iPadOS</strong> ábrelo desde la app <strong>Web MIDI Browser</strong> (Safari no soporta Web MIDI).</li>
+          <li>Comprueba arriba que <strong>Entrada</strong> y <strong>Salida MIDI</strong> muestran tu CK61 y elige la parte que quieras arpegiar (<code>Canal 1 = Parte A</code>).</li>
+          <li>Pulsa <strong>Local OFF</strong> para que el teclado no dispare la nota directa además del arpegio. Al terminar, pulsa <strong>Local ON</strong>.</li>
+          <li>Activa <strong>HOLD</strong> si quieres que el arpegio siga sonando al soltar el acorde; al pulsar un nuevo acorde completo reemplazará al anterior limpiamente.</li>
+          <li><strong>Sincronización PC → iPad (Dropbox):</strong> en el PC abre <code>abrir_arpegiador.bat</code>. Cada patrón que guardes o actualices se escribirá automáticamente en <code>patrones.json</code> y dentro de este archivo HTML para que el iPad lo cargue automáticamente al abrirlo desde Dropbox.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOASTS -->
+  <div id="toastContainer" class="toast-wrap"></div>
+
+  <script id="embeddedPatterns" type="application/json">{"version":1,"updatedAt":0,"activeUserPatternId":null,"userPatterns":[]}</script>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // =====================================================================
+      // 1. CONSTANTES MUSICALES Y PATRONES
+      // =====================================================================
+      const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+      const NOTE_NAMES_ES = ['Do', 'Do#', 'Re', 'Re#', 'Mi', 'Fa', 'Fa#', 'Sol', 'Sol#', 'La', 'La#', 'Si'];
+
+      const RATE_OPTIONS = [
+        { id: '1/4',   label: '1/4',   beats: 1 },
+        { id: '1/8',   label: '1/8',   beats: 0.5 },
+        { id: '1/8T',  label: '1/8T',  beats: 1 / 3 },
+        { id: '1/16',  label: '1/16',  beats: 0.25 },
+        { id: '1/16T', label: '1/16T', beats: 1 / 6 },
+        { id: '1/32',  label: '1/32',  beats: 0.125 }
+      ];
+
+      // Plantillas para reconocimiento de acordes (intervalos en semitonos desde la raíz)
+      const CHORD_FORMULAS = [
+        { intervals: [0, 4, 7],       es: 'Mayor',      sym: '' },
+        { intervals: [0, 3, 7],       es: 'menor',      sym: 'm' },
+        { intervals: [0, 4, 7, 11],   es: 'Maj7',       sym: 'maj7' },
+        { intervals: [0, 4, 7, 10],   es: '7',          sym: '7' },
+        { intervals: [0, 3, 7, 10],   es: 'm7',         sym: 'm7' },
+        { intervals: [0, 3, 7, 11],   es: 'm(Maj7)',    sym: 'mMaj7' },
+        { intervals: [0, 3, 6, 10],   es: 'm7b5',       sym: 'm7b5' },
+        { intervals: [0, 3, 6, 9],    es: 'dim7',       sym: 'dim7' },
+        { intervals: [0, 2, 7],       es: 'sus2',       sym: 'sus2' },
+        { intervals: [0, 5, 7],       es: 'sus4',       sym: 'sus4' },
+        { intervals: [0, 3, 6],       es: 'disminuido', sym: 'dim' },
+        { intervals: [0, 4, 8],       es: 'aumentado',  sym: 'aug' },
+        { intervals: [0, 4, 7, 9],    es: '6',          sym: '6' },
+        { intervals: [0, 3, 7, 9],    es: 'm6',         sym: 'm6' },
+        { intervals: [0, 2, 4, 7],    es: 'add9',       sym: 'add9' },
+        { intervals: [0, 2, 3, 7],    es: 'm(add9)',    sym: 'madd9' },
+        { intervals: [0, 7],          es: '5ª',         sym: '5' }
+      ];
+
+      const STORAGE_KEY = 'ck61_arp_v2_state';
+      const CHORD_CAPTURE_MS = 28;
+      const LOOKAHEAD_MS = 75;
+      const SCHEDULER_TICK_MS = 20;
+
+      // =====================================================================
+      // 2. ESTADO GLOBAL
+      // =====================================================================
+      const state = {
+        arpEnabled: true,
+        customSteps: [1, 2, 3],
+        userPatterns: [],
+        activeUserPatternId: null,
+        editingUserPatternId: null,
+        editorOpen: true,
+        patternsUpdatedAt: 0,
+        syncMode: 'local',
+        linkedFileHandle: null,
+        latch: false,
+        retrigger: true,
+
+        bpm: 110,
+        rateId: '1/8',
+        octaves: 2,
+        gate: 75,
+        swing: 0,
+        fixedVelocityMode: false,
+        fixedVelocity: 100,
+
+        midiAccess: null,
+        selectedInputId: '',
+        selectedOutputId: '',
+        outChannel: 0,
+        previewAudio: false,
+
+        heldNotes: [],     // [{ note, velocity }] en orden de pulsación
+        latchedNotes: [],  // [{ note, velocity }] retenidas con HOLD
+        activeMidiOutNotes: new Set(),
+
+        kbdBaseOctave: 3,  // C3 = MIDI 48
+        soundingNoteVisual: null,
+        activeCustomStepVisual: -1,
+
+        schedulerTimer: null,
+        captureTimer: null,
+        nextNoteTime: 0,
+        arpSequenceIndex: 0,
+        arpStepCounter: 0,
+        isRunning: false,
+
+        tapTimes: []
+      };
+
+      // =====================================================================
+      // 3. REFERENCIAS DOM
+      // =====================================================================
+      const $ = id => document.getElementById(id);
+      const dom = {
+        midiStatusBadge: $('midiStatusBadge'),
+        noMidiBanner: $('noMidiBanner'),
+        noMidiBannerText: $('noMidiBannerText'),
+        btnOpenGuideFromBanner: $('btnOpenGuideFromBanner'),
+        ledIn: $('ledIn'),
+        ledOut: $('ledOut'),
+        btnPower: $('btnPower'),
+        powerText: $('powerText'),
+        btnPanic: $('btnPanic'),
+        btnGuide: $('btnGuide'),
+        guideModal: $('guideModal'),
+        btnCloseGuide: $('btnCloseGuide'),
+
+        selMidiIn: $('selMidiIn'),
+        selMidiOut: $('selMidiOut'),
+        selOutCh: $('selOutCh'),
+        btnRefreshMidi: $('btnRefreshMidi'),
+        btnLocalOff: $('btnLocalOff'),
+        btnLocalOn: $('btnLocalOn'),
+        chkPreviewAudio: $('chkPreviewAudio'),
+
+        btnLatch: $('btnLatch'),
+        btnRetrigger: $('btnRetrigger'),
+        userPatternsTitle: $('userPatternsTitle'),
+        btnNewUserPattern: $('btnNewUserPattern'),
+        userPatternsGrid: $('userPatternsGrid'),
+        customBox: $('customBox'),
+        customStepsRow: $('customStepsRow'),
+        btnCustomBack: $('btnCustomBack'),
+        btnCustomClear: $('btnCustomClear'),
+        btnCancelEdit: $('btnCancelEdit'),
+        inpCustomName: $('inpCustomName'),
+        btnSavePattern: $('btnSavePattern'),
+        btnSaveAsNewPattern: $('btnSaveAsNewPattern'),
+        jsonSyncStatus: $('jsonSyncStatus'),
+        btnLinkJson: $('btnLinkJson'),
+        btnImportJson: $('btnImportJson'),
+        btnExportJson: $('btnExportJson'),
+        fileImportJson: $('fileImportJson'),
+
+        bpmDisplay: $('bpmDisplay'),
+        rngBpm: $('rngBpm'),
+        btnBpmDown: $('btnBpmDown'),
+        btnBpmUp: $('btnBpmUp'),
+        btnTapTempo: $('btnTapTempo'),
+        rateButtons: $('rateButtons'),
+        octaveButtons: $('octaveButtons'),
+        rngGate: $('rngGate'),
+        gateDisplay: $('gateDisplay'),
+        rngSwing: $('rngSwing'),
+        swingDisplay: $('swingDisplay'),
+        btnVelMode: $('btnVelMode'),
+        rngVelocity: $('rngVelocity'),
+        velDisplay: $('velDisplay'),
+
+        monitorChord: $('monitorChord'),
+        monitorNotes: $('monitorNotes'),
+        monitorOut: $('monitorOut'),
+        btnKbdOctDown: $('btnKbdOctDown'),
+        btnKbdOctUp: $('btnKbdOctUp'),
+        kbdOctLabel: $('kbdOctLabel'),
+        btnStopHold: $('btnStopHold'),
+        virtualKeyboard: $('virtualKeyboard'),
+        toastContainer: $('toastContainer')
+      };
+
+      // =====================================================================
+      // 4. UTILIDADES, PERSISTENCIA Y TOASTS
+      // =====================================================================
+      function midiToName(midiNote) {
+        if (midiNote < 0 || midiNote > 127) return '—';
+        const oct = Math.floor(midiNote / 12) - 1;
+        return `${NOTE_NAMES[midiNote % 12]}${oct}`;
+      }
+
+      function showToast(msg, type = 'info') {
+        const el = document.createElement('div');
+        const typeClass = type === 'success' ? 'ok' : type === 'warn' ? 'warn' : type === 'error' ? 'err' : '';
+        el.className = `toast ${typeClass}`.trim();
+        el.textContent = msg;
+        dom.toastContainer.appendChild(el);
+        setTimeout(() => {
+          el.classList.add('fade');
+          setTimeout(() => el.remove(), 260);
+        }, 3000);
+      }
+
+      let ledInTimer = null;
+      function flashLedIn() {
+        dom.ledIn.classList.add('in-on');
+        clearTimeout(ledInTimer);
+        ledInTimer = setTimeout(() => dom.ledIn.classList.remove('in-on'), 85);
+      }
+
+      let ledOutTimer = null;
+      function flashLedOut() {
+        dom.ledOut.classList.add('out-on');
+        clearTimeout(ledOutTimer);
+        ledOutTimer = setTimeout(() => dom.ledOut.classList.remove('out-on'), 85);
+      }
+
+      function saveSettings() {
+        try {
+          const payload = {
+            activeUserPatternId: state.activeUserPatternId,
+            customSteps: state.customSteps,
+            userPatterns: state.userPatterns,
+            patternsUpdatedAt: state.patternsUpdatedAt,
+            latch: state.latch,
+            retrigger: state.retrigger,
+            bpm: state.bpm,
+            rateId: state.rateId,
+            octaves: state.octaves,
+            gate: state.gate,
+            swing: state.swing,
+            fixedVelocityMode: state.fixedVelocityMode,
+            fixedVelocity: state.fixedVelocity,
+            outChannel: state.outChannel,
+            kbdBaseOctave: state.kbdBaseOctave
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        } catch (_) { /* Ignorar si localStorage no está disponible */ }
+      }
+
+      function sanitizeSteps(rawSteps) {
+        if (!Array.isArray(rawSteps)) return [];
+        return rawSteps
+          .map(n => Number(n))
+          .filter(n => Number.isInteger(n) && n >= 0 && n <= 6)
+          .slice(0, 16);
+      }
+
+      function captureEngineParams() {
+        return {
+          bpm: state.bpm,
+          rateId: state.rateId,
+          octaves: state.octaves,
+          gate: state.gate,
+          swing: state.swing,
+          fixedVelocityMode: state.fixedVelocityMode,
+          fixedVelocity: state.fixedVelocity
+        };
+      }
+
+      function sanitizePatternParams(p) {
+        return {
+          bpm: Number.isFinite(p.bpm) ? Math.max(40, Math.min(240, Math.round(p.bpm))) : null,
+          rateId: RATE_OPTIONS.some(r => r.id === p.rateId) ? p.rateId : null,
+          octaves: [1, 2, 3, 4].includes(p.octaves) ? p.octaves : null,
+          gate: Number.isFinite(p.gate) ? Math.max(15, Math.min(98, Math.round(p.gate))) : null,
+          swing: Number.isFinite(p.swing) ? Math.max(0, Math.min(70, Math.round(p.swing))) : null,
+          fixedVelocityMode: typeof p.fixedVelocityMode === 'boolean' ? p.fixedVelocityMode : null,
+          fixedVelocity: Number.isFinite(p.fixedVelocity) ? Math.max(10, Math.min(127, Math.round(p.fixedVelocity))) : null
+        };
+      }
+
+      function applyPatternEngineParams(p) {
+        if (!p) return;
+        if (p.bpm !== null && p.bpm !== undefined) state.bpm = p.bpm;
+        if (p.rateId && RATE_OPTIONS.some(r => r.id === p.rateId)) state.rateId = p.rateId;
+        if ([1, 2, 3, 4].includes(p.octaves)) state.octaves = p.octaves;
+        if (p.gate !== null && p.gate !== undefined) state.gate = p.gate;
+        if (p.swing !== null && p.swing !== undefined) state.swing = p.swing;
+        if (typeof p.fixedVelocityMode === 'boolean') state.fixedVelocityMode = p.fixedVelocityMode;
+        if (p.fixedVelocity !== null && p.fixedVelocity !== undefined) state.fixedVelocity = p.fixedVelocity;
+        renderRates();
+        renderOctaves();
+        syncEngineControlsUI();
+      }
+
+      function loadSettings() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const saved = JSON.parse(raw);
+          if (!saved || typeof saved !== 'object') return;
+          if (Number.isFinite(saved.patternsUpdatedAt) && saved.patternsUpdatedAt >= 0) {
+            state.patternsUpdatedAt = saved.patternsUpdatedAt;
+          }
+          if (Array.isArray(saved.userPatterns)) {
+            state.userPatterns = saved.userPatterns
+              .filter(p => p && typeof p.id === 'string' && p.id.trim() !== '' && typeof p.name === 'string')
+              .map(p => ({
+                id: p.id.trim(),
+                name: p.name.trim().slice(0, 24) || 'Patrón',
+                steps: sanitizeSteps(p.steps),
+                ...sanitizePatternParams(p)
+              }))
+              .filter(p => p.steps.length > 0);
+          }
+          if (Array.isArray(saved.customSteps)) {
+            state.customSteps = sanitizeSteps(saved.customSteps);
+          }
+
+          let preferredId = typeof saved.activeUserPatternId === 'string' ? saved.activeUserPatternId : null;
+          if (!preferredId && typeof saved.pattern === 'string' && saved.pattern.startsWith('user:')) {
+            preferredId = saved.pattern.slice(5);
+          }
+
+          if (state.userPatterns.length > 0) {
+            const match = state.userPatterns.find(p => p.id === preferredId) || state.userPatterns[0];
+            state.activeUserPatternId = match.id;
+            state.editorOpen = false;
+          } else {
+            state.activeUserPatternId = null;
+            state.editorOpen = true;
+            if (state.customSteps.length === 0) state.customSteps = [1, 2, 3];
+          }
+          if (typeof saved.latch === 'boolean') state.latch = saved.latch;
+          if (typeof saved.retrigger === 'boolean') state.retrigger = saved.retrigger;
+          if (Number.isFinite(saved.bpm)) state.bpm = Math.max(40, Math.min(240, Math.round(saved.bpm)));
+          if (RATE_OPTIONS.some(r => r.id === saved.rateId)) state.rateId = saved.rateId;
+          if ([1, 2, 3, 4].includes(saved.octaves)) state.octaves = saved.octaves;
+          if (Number.isFinite(saved.gate)) state.gate = Math.max(15, Math.min(98, Math.round(saved.gate)));
+          if (Number.isFinite(saved.swing)) state.swing = Math.max(0, Math.min(70, Math.round(saved.swing)));
+          if (typeof saved.fixedVelocityMode === 'boolean') state.fixedVelocityMode = saved.fixedVelocityMode;
+          if (Number.isFinite(saved.fixedVelocity)) state.fixedVelocity = Math.max(10, Math.min(127, Math.round(saved.fixedVelocity)));
+          if (Number.isInteger(saved.outChannel) && saved.outChannel >= 0 && saved.outChannel <= 15) state.outChannel = saved.outChannel;
+          if (Number.isInteger(saved.kbdBaseOctave) && saved.kbdBaseOctave >= 1 && saved.kbdBaseOctave <= 5) state.kbdBaseOctave = saved.kbdBaseOctave;
+        } catch (_) { /* Usar valores por defecto */ }
+      }
+
+      function sanitizePatternsPayload(data) {
+        if (!data || typeof data !== 'object' || !Array.isArray(data.userPatterns)) return null;
+        const userPatterns = data.userPatterns
+          .filter(p => p && typeof p.id === 'string' && p.id.trim() !== '' && typeof p.name === 'string')
+          .map(p => ({
+            id: p.id.trim(),
+            name: p.name.trim().slice(0, 24) || 'Patrón',
+            steps: sanitizeSteps(p.steps),
+            ...sanitizePatternParams(p)
+          }))
+          .filter(p => p.steps.length > 0);
+
+        const updatedAt = Number.isFinite(Number(data.updatedAt)) && Number(data.updatedAt) > 0
+          ? Number(data.updatedAt)
+          : 0;
+        const activeUserPatternId = typeof data.activeUserPatternId === 'string'
+          ? data.activeUserPatternId
+          : null;
+
+        return { updatedAt, activeUserPatternId, userPatterns };
+      }
+
+      function buildPatternsExportPayload() {
+        return {
+          version: 1,
+          updatedAt: state.patternsUpdatedAt || Date.now(),
+          activeUserPatternId: state.activeUserPatternId,
+          userPatterns: state.userPatterns
+        };
+      }
+
+      function updateJsonSyncUI(extraNote = '') {
+        let text = 'JSON: Local';
+        let cls = 'json-sync-status';
+        if (state.syncMode === 'server') {
+          text = 'JSON: Auto (patrones.json)';
+          cls = 'json-sync-status ok';
+        } else if (state.syncMode === 'linked') {
+          const fname = state.linkedFileHandle ? state.linkedFileHandle.name : 'patrones.json';
+          text = `JSON: Vinculado (${fname})`;
+          cls = 'json-sync-status ok';
+        } else if (state.syncMode === 'embedded') {
+          text = 'JSON: Sincronizado (Dropbox)';
+          cls = 'json-sync-status ok';
+        }
+        if (extraNote) {
+          text = `${text} · ${extraNote}`;
+          cls = 'json-sync-status warn';
+        }
+        dom.jsonSyncStatus.textContent = text;
+        dom.jsonSyncStatus.className = cls;
+
+        const showLink = state.syncMode !== 'server' && typeof window.showOpenFilePicker === 'function';
+        dom.btnLinkJson.classList.toggle('hidden', !showLink);
+      }
+
+      function applyLoadedPatternsPayload(rawPayload, { force = false } = {}) {
+        const clean = sanitizePatternsPayload(rawPayload);
+        if (!clean) return false;
+
+        const shouldApply = force
+          || clean.updatedAt > state.patternsUpdatedAt
+          || (state.userPatterns.length === 0 && clean.userPatterns.length > 0);
+
+        if (!shouldApply) return false;
+
+        state.userPatterns = clean.userPatterns;
+        state.patternsUpdatedAt = clean.updatedAt || Date.now();
+        state.editingUserPatternId = null;
+        dom.inpCustomName.value = '';
+
+        if (state.userPatterns.length > 0) {
+          const match = state.userPatterns.find(p => p.id === clean.activeUserPatternId) || state.userPatterns[0];
+          state.activeUserPatternId = match.id;
+          state.editorOpen = false;
+          applyPatternEngineParams(match);
+        } else {
+          state.activeUserPatternId = null;
+          state.editorOpen = true;
+          if (state.customSteps.length === 0) state.customSteps = [1, 2, 3];
+        }
+
+        renderUserPatterns();
+        updateCustomBoxUI();
+        saveSettings();
+        resumeArpIfNotesHeld();
+        return true;
+      }
+
+      async function persistPatternsToJson() {
+        state.patternsUpdatedAt = Date.now();
+        saveSettings();
+        const payload = buildPatternsExportPayload();
+
+        if (state.syncMode === 'server') {
+          try {
+            const res = await fetch('/api/patterns', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const data = await res.json();
+            if (data && Number.isFinite(data.updatedAt)) {
+              state.patternsUpdatedAt = data.updatedAt;
+              saveSettings();
+            }
+            updateJsonSyncUI();
+          } catch (_) {
+            updateJsonSyncUI('error al guardar en patrones.json');
+            showToast('No se pudo guardar en patrones.json (revisa servidor).', 'warn');
+          }
+          return;
+        }
+
+        if (state.linkedFileHandle) {
+          try {
+            const writable = await state.linkedFileHandle.createWritable();
+            await writable.write(JSON.stringify(payload, null, 2) + '\n');
+            await writable.close();
+            updateJsonSyncUI();
+          } catch (_) {
+            updateJsonSyncUI('sin permiso de escritura');
+            showToast('No se pudo escribir en el JSON vinculado.', 'warn');
+          }
+        }
+      }
+
+      async function initPatternSync() {
+        const isHttp = location.protocol === 'http:' || location.protocol === 'https:';
+        if (isHttp) {
+          try {
+            const res = await fetch('/api/patterns', { cache: 'no-store' });
+            if (res.ok) {
+              const data = await res.json();
+              const cleanServer = sanitizePatternsPayload(data);
+              state.syncMode = 'server';
+              const applied = applyLoadedPatternsPayload(data);
+              if (!applied && state.userPatterns.length > 0 &&
+                  (!cleanServer || state.patternsUpdatedAt > cleanServer.updatedAt || cleanServer.userPatterns.length === 0)) {
+                await persistPatternsToJson();
+              }
+              updateJsonSyncUI();
+              return;
+            }
+          } catch (_) { /* Fallback a JSON estático */ }
+
+          try {
+            const resStatic = await fetch('./patrones.json', { cache: 'no-store' });
+            if (resStatic.ok) {
+              const data = await resStatic.json();
+              if (applyLoadedPatternsPayload(data)) {
+                state.syncMode = 'embedded';
+              }
+            }
+          } catch (_) { /* Ignorar */ }
+        } else {
+          try {
+            const el = document.getElementById('embeddedPatterns');
+            if (el && el.textContent.trim()) {
+              const embedded = JSON.parse(el.textContent);
+              const clean = sanitizePatternsPayload(embedded);
+              if (clean && (clean.updatedAt > 0 || clean.userPatterns.length > 0)) {
+                applyLoadedPatternsPayload(clean);
+                if (clean.updatedAt > 0) state.syncMode = 'embedded';
+              }
+            }
+          } catch (_) { /* Ignorar */ }
+        }
+        updateJsonSyncUI();
+      }
+
+      async function linkJsonFile() {
+        if (typeof window.showOpenFilePicker !== 'function') {
+          showToast('Tu navegador no soporta vinculación directa. Usa Exportar/Importar JSON.', 'warn');
+          return;
+        }
+        try {
+          const [handle] = await window.showOpenFilePicker({
+            types: [{ description: 'JSON', accept: { 'application/json': ['.json'] } }],
+            multiple: false
+          });
+          if (!handle) return;
+          state.linkedFileHandle = handle;
+          state.syncMode = 'linked';
+
+          const file = await handle.getFile();
+          const text = await file.text();
+          if (text.trim()) {
+            const parsed = JSON.parse(text);
+            const applied = applyLoadedPatternsPayload(parsed);
+            if (!applied && state.userPatterns.length > 0) {
+              await persistPatternsToJson();
+            }
+          } else if (state.userPatterns.length > 0) {
+            await persistPatternsToJson();
+          }
+          updateJsonSyncUI();
+          showToast(`Vinculado: ${handle.name}`, 'success');
+        } catch (err) {
+          if (err && err.name !== 'AbortError') {
+            showToast('No se pudo vincular el archivo JSON.', 'warn');
+          }
+        }
+      }
+
+      async function importJsonFile(file) {
+        if (!file) return;
+        try {
+          const text = await file.text();
+          const parsed = JSON.parse(text);
+          if (!applyLoadedPatternsPayload(parsed, { force: true })) {
+            showToast('El archivo JSON no contiene patrones válidos.', 'warn');
+            return;
+          }
+          await persistPatternsToJson();
+          showToast(`Importados ${state.userPatterns.length} patrones.`, 'success');
+        } catch (_) {
+          showToast('Error al leer el archivo JSON.', 'error');
+        }
+      }
+
+      function exportJsonFile() {
+        const payload = buildPatternsExportPayload();
+        const blob = new Blob([JSON.stringify(payload, null, 2) + '\n'], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'patrones.json';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('Archivo patrones.json descargado.', 'success');
+      }
+
+      // =====================================================================
+      // 5. DETECTOR DE ACORDES
+      // =====================================================================
+      function detectChord(notesList) {
+        if (!notesList || notesList.length === 0) return '—';
+        const sortedMidi = [...new Set(notesList.map(n => n.note))].sort((a, b) => a - b);
+        const bassPc = sortedMidi[0] % 12;
+
+        // Extraer pitch classes únicas manteniendo la más grave primero
+        const pcs = [];
+        for (const m of sortedMidi) {
+          const pc = m % 12;
+          if (!pcs.includes(pc)) pcs.push(pc);
+        }
+
+        if (pcs.length === 1) {
+          return `${NOTE_NAMES_ES[pcs[0]]} (${NOTE_NAMES[pcs[0]]})`;
+        }
+
+        // Probar primero la nota más grave como raíz; si no coincide, probar inversiones
+        const candidates = [bassPc, ...pcs.filter(pc => pc !== bassPc)];
+        for (const rootPc of candidates) {
+          const normalized = pcs
+            .map(pc => (pc - rootPc + 12) % 12)
+            .sort((a, b) => a - b);
+
+          for (const formula of CHORD_FORMULAS) {
+            if (formula.intervals.length !== normalized.length) continue;
+            let match = true;
+            for (let i = 0; i < normalized.length; i++) {
+              if (formula.intervals[i] !== normalized[i]) {
+                match = false;
+                break;
+              }
+            }
+            if (match) {
+              const slash = rootPc !== bassPc ? `/${NOTE_NAMES[bassPc]}` : '';
+              return `${NOTE_NAMES_ES[rootPc]} ${formula.es} · ${NOTE_NAMES[rootPc]}${formula.sym}${slash}`;
+            }
+          }
+        }
+
+        return `${pcs.length} notas (${NOTE_NAMES[bassPc]}…)`;
+      }
+
+      // =====================================================================
+      // 6. SINTETIZADOR WEB AUDIO (PREVIEW)
+      // =====================================================================
+      let audioCtx = null;
+
+      function ensureAudioContext() {
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (Ctx) audioCtx = new Ctx();
+          }
+          if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+        } catch (_) { /* Ignorar */ }
+      }
+
+      function playPreviewNote(midiNote, velocity, delaySec, durationSec) {
+        if (!state.previewAudio) return;
+        ensureAudioContext();
+        if (!audioCtx) return;
+
+        try {
+          const now = audioCtx.currentTime;
+          const start = now + Math.max(0, delaySec);
+          const stop = start + Math.max(0.03, durationSec);
+          const freq = 440 * Math.pow(2, (midiNote - 69) / 12);
+          const peak = Math.min(0.24, (velocity / 127) * 0.22);
+
+          const osc1 = audioCtx.createOscillator();
+          const osc2 = audioCtx.createOscillator();
+          const filter = audioCtx.createBiquadFilter();
+          const gain = audioCtx.createGain();
+
+          osc1.type = 'triangle';
+          osc2.type = 'sawtooth';
+          osc1.frequency.setValueAtTime(freq, start);
+          osc2.frequency.setValueAtTime(freq * 1.002, start);
+
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(Math.min(4800, freq * 5.5), start);
+          filter.frequency.exponentialRampToValueAtTime(Math.max(380, freq * 1.8), stop);
+
+          gain.gain.setValueAtTime(0.0001, start);
+          gain.gain.linearRampToValueAtTime(peak, start + 0.008);
+          gain.gain.exponentialRampToValueAtTime(peak * 0.55, start + Math.min(0.14, durationSec * 0.5));
+          gain.gain.setValueAtTime(peak * 0.55, Math.max(start + 0.01, stop - 0.025));
+          gain.gain.exponentialRampToValueAtTime(0.0001, stop + 0.05);
+
+          osc1.connect(filter);
+          osc2.connect(filter);
+          filter.connect(gain);
+          gain.connect(audioCtx.destination);
+
+          osc1.start(start);
+          osc2.start(start);
+          osc1.stop(stop + 0.06);
+          osc2.stop(stop + 0.06);
+        } catch (_) { /* Ignorar */ }
+      }
+
+      // =====================================================================
+      // 7. WEB MIDI API (AUTO-DETECCIÓN YAMAHA CK61)
+      // =====================================================================
+      function enableFallbackPreview(badgeText) {
+        state.previewAudio = true;
+        dom.chkPreviewAudio.checked = true;
+        dom.noMidiBanner.classList.remove('hidden');
+        dom.midiStatusBadge.textContent = badgeText;
+        dom.midiStatusBadge.className = 'badge warn';
+      }
+
+      async function initMIDI() {
+        if (!navigator.requestMIDIAccess) {
+          enableFallbackPreview('Web MIDI no soportado');
+          return;
+        }
+
+        try {
+          const policy = document.permissionsPolicy || document.featurePolicy;
+          if (policy && typeof policy.allowsFeature === 'function' && !policy.allowsFeature('midi')) {
+            enableFallbackPreview('MIDI bloqueado (Preview)');
+            return;
+          }
+        } catch (_) { /* Continuar */ }
+
+        try {
+          state.midiAccess = await navigator.requestMIDIAccess({ sysex: false });
+          dom.noMidiBanner.classList.add('hidden');
+          state.midiAccess.onstatechange = () => refreshMIDIDevices(true);
+          refreshMIDIDevices(false);
+        } catch (_) {
+          enableFallbackPreview('Sin permiso MIDI (Preview)');
+        }
+      }
+
+      function refreshMIDIDevices(notify = false) {
+        if (!state.midiAccess) return;
+        const inputs = Array.from(state.midiAccess.inputs.values());
+        const outputs = Array.from(state.midiAccess.outputs.values());
+        const prevIn = state.selectedInputId;
+        const prevOut = state.selectedOutputId;
+
+        inputs.forEach(inp => { inp.onmidimessage = null; });
+
+        const populate = (selectEl, list, emptyText) => {
+          selectEl.innerHTML = `<option value="">${emptyText}</option>`;
+          list.forEach(dev => {
+            const opt = document.createElement('option');
+            opt.value = dev.id;
+            opt.textContent = `${dev.name || 'MIDI'}${dev.manufacturer ? ` (${dev.manufacturer})` : ''}`;
+            selectEl.appendChild(opt);
+          });
+        };
+
+        populate(dom.selMidiIn, inputs, '— Seleccionar Entrada —');
+        populate(dom.selMidiOut, outputs, '— Seleccionar Salida —');
+
+        const pickPreferred = (list, prevId) => {
+          if (prevId && list.some(d => d.id === prevId)) return prevId;
+          const ck = list.find(d => /ck\s*61|ck\s*88|yamaha/i.test(`${d.name} ${d.manufacturer}`));
+          return ck ? ck.id : (list[0]?.id || '');
+        };
+
+        state.selectedInputId = pickPreferred(inputs, prevIn);
+        state.selectedOutputId = pickPreferred(outputs, prevOut);
+        dom.selMidiIn.value = state.selectedInputId;
+        dom.selMidiOut.value = state.selectedOutputId;
+
+        bindSelectedInput();
+
+        const outDev = getSelectedMidiOutput();
+        if (inputs.length > 0 || outputs.length > 0) {
+          const isYamaha = outDev && /ck|yamaha/i.test(`${outDev.name} ${outDev.manufacturer}`);
+          dom.midiStatusBadge.textContent = isYamaha ? `Conectado: ${outDev.name}` : `MIDI Listo (${outputs.length} OUT)`;
+          dom.midiStatusBadge.className = 'badge ok';
+          if (notify) showToast(`Puertos MIDI actualizados (${inputs.length} IN / ${outputs.length} OUT)`, 'success');
+        } else {
+          dom.midiStatusBadge.textContent = 'Esperando teclado USB…';
+          dom.midiStatusBadge.className = 'badge';
+          if (!state.previewAudio) {
+            state.previewAudio = true;
+            dom.chkPreviewAudio.checked = true;
+          }
+        }
+      }
+
+      function bindSelectedInput() {
+        if (!state.midiAccess) return;
+        state.midiAccess.inputs.forEach(inp => { inp.onmidimessage = null; });
+        if (state.selectedInputId) {
+          const inp = state.midiAccess.inputs.get(state.selectedInputId);
+          if (inp) inp.onmidimessage = handleMidiMessage;
+        }
+      }
+
+      function getSelectedMidiOutput() {
+        if (!state.midiAccess || !state.selectedOutputId) return null;
+        return state.midiAccess.outputs.get(state.selectedOutputId) || null;
+      }
+
+      function sendMidiNote(note, velocity, playTimeMs, gateMs, customStepIdx = -1) {
+        const clampedNote = Math.max(0, Math.min(127, Math.round(note)));
+        const clampedVel = Math.max(1, Math.min(127, Math.round(velocity)));
+        const ch = state.outChannel & 0x0f;
+        const output = getSelectedMidiOutput();
+
+        if (output) {
+          try {
+            output.send([0x90 | ch, clampedNote, clampedVel], playTimeMs);
+            output.send([0x80 | ch, clampedNote, 0], playTimeMs + gateMs);
+            state.activeMidiOutNotes.add(clampedNote);
+            setTimeout(() => {
+              state.activeMidiOutNotes.delete(clampedNote);
+            }, Math.max(0, (playTimeMs + gateMs) - performance.now() + 20));
+          } catch (err) {
+            console.error('Error MIDI Out:', err);
+          }
+        }
+
+        const delayMs = Math.max(0, playTimeMs - performance.now());
+        playPreviewNote(clampedNote, clampedVel, delayMs / 1000, gateMs / 1000);
+
+        setTimeout(() => {
+          flashLedOut();
+          setVisualSoundingNote(clampedNote, gateMs, customStepIdx);
+        }, delayMs);
+      }
+
+      function sendLocalControl(enable) {
+        const output = getSelectedMidiOutput();
+        if (!output) {
+          showToast('Conecta primero la Salida MIDI de tu CK61.', 'warn');
+          return;
+        }
+        try {
+          output.send([0xB0 | (state.outChannel & 0x0f), 122, enable ? 127 : 0]);
+          flashLedOut();
+          showToast(
+            enable ? 'Local Control ON (CC 122=127)' : 'Local Control OFF (CC 122=0)',
+            'success'
+          );
+        } catch (_) {
+          showToast('Error al enviar Local Control.', 'error');
+        }
+      }
+
+      function triggerPanic() {
+        clearCaptureTimer();
+        stopArpeggiator();
+        state.heldNotes = [];
+        state.latchedNotes = [];
+        updateMonitorUI();
+        updateKeyboardHighlights();
+
+        const output = getSelectedMidiOutput();
+        if (output) {
+          try {
+            for (let ch = 0; ch < 16; ch++) {
+              output.send([0xB0 | ch, 123, 0]);
+              output.send([0xB0 | ch, 120, 0]);
+            }
+            const ch = state.outChannel & 0x0f;
+            state.activeMidiOutNotes.forEach(n => output.send([0x80 | ch, n, 0]));
+            state.activeMidiOutNotes.clear();
+            flashLedOut();
+          } catch (_) { /* Ignorar */ }
+        }
+        showToast('PANIC: Todas las notas silenciadas.', 'warn');
+      }
+
+      // =====================================================================
+      // 8. ENTRADA DE NOTAS, VENTANA DE CAPTURA Y SMART LATCH
+      // =====================================================================
+      function clearCaptureTimer() {
+        if (state.captureTimer) {
+          clearTimeout(state.captureTimer);
+          state.captureTimer = null;
+        }
+      }
+
+      function handleMidiMessage(event) {
+        const [status, data1, data2] = event.data;
+        const cmd = status & 0xf0;
+
+        if (cmd === 0x90 && data2 > 0) {
+          flashLedIn();
+          handleNoteOn(data1, data2);
+        } else if (cmd === 0x80 || (cmd === 0x90 && data2 === 0)) {
+          handleNoteOff(data1);
+        } else if (cmd === 0xB0 && data1 === 64) {
+          const output = getSelectedMidiOutput();
+          if (output) {
+            output.send([0xB0 | (state.outChannel & 0x0f), 64, data2]);
+          }
+        }
+      }
+
+      function handleNoteOn(note, velocity = 100) {
+        ensureAudioContext();
+
+        if (!state.arpEnabled) {
+          const output = getSelectedMidiOutput();
+          if (output) {
+            output.send([0x90 | (state.outChannel & 0x0f), note, velocity]);
+            flashLedOut();
+          }
+          playPreviewNote(note, velocity, 0, 0.35);
+          return;
+        }
+
+        const wasEmpty = state.heldNotes.length === 0;
+        state.heldNotes = state.heldNotes.filter(n => n.note !== note);
+        state.heldNotes.push({ note, velocity });
+
+        if (state.latch) {
+          if (wasEmpty) {
+            state.latchedNotes = [{ note, velocity }];
+          } else {
+            state.latchedNotes = state.latchedNotes.filter(n => n.note !== note);
+            state.latchedNotes.push({ note, velocity });
+          }
+        }
+
+        if (!state.isRunning) {
+          // Esperar 28 ms a que entren todos los dedos del acorde antes del primer paso
+          if (!state.captureTimer) {
+            state.captureTimer = setTimeout(() => {
+              state.captureTimer = null;
+              if (getActiveSourceNotes().length > 0 && !state.isRunning) {
+                startArpeggiatorNow();
+              }
+            }, CHORD_CAPTURE_MS);
+          }
+        } else if (state.retrigger && wasEmpty) {
+          // Nuevo acorde con Retrigger: esperar 28 ms y reiniciar secuencia
+          clearCaptureTimer();
+          state.captureTimer = setTimeout(() => {
+            state.captureTimer = null;
+            if (getActiveSourceNotes().length > 0 && state.isRunning) {
+              state.arpSequenceIndex = 0;
+              state.arpStepCounter = 0;
+              state.nextNoteTime = performance.now() + 2;
+            }
+          }, CHORD_CAPTURE_MS);
+        }
+
+        updateMonitorUI();
+        updateKeyboardHighlights();
+      }
+
+      function handleNoteOff(note) {
+        if (!state.arpEnabled) {
+          const output = getSelectedMidiOutput();
+          if (output) {
+            output.send([0x80 | (state.outChannel & 0x0f), note, 0]);
+          }
+          return;
+        }
+
+        state.heldNotes = state.heldNotes.filter(n => n.note !== note);
+
+        if (!state.latch && state.heldNotes.length === 0) {
+          clearCaptureTimer();
+          stopArpeggiator();
+        }
+
+        updateMonitorUI();
+        updateKeyboardHighlights();
+      }
+
+      function releaseAllNotes() {
+        clearCaptureTimer();
+        state.heldNotes = [];
+        state.latchedNotes = [];
+        stopArpeggiator();
+        updateMonitorUI();
+        updateKeyboardHighlights();
+      }
+
+      function getActiveSourceNotes() {
+        if (state.latch) {
+          return state.latchedNotes.length > 0 ? state.latchedNotes : state.heldNotes;
+        }
+        return state.heldNotes;
+      }
+
+      // =====================================================================
+      // 9. MOTOR DEL ARPEGIADOR Y GENERADOR DE PATRONES
+      // =====================================================================
+      function formatStepsLabel(steps) {
+        return steps.map(v => (v === 0 ? '—' : String(v))).join('-');
+      }
+
+      function getActiveSteps() {
+        if (state.editorOpen) {
+          return state.customSteps;
+        }
+        const found = state.userPatterns.find(p => p.id === state.activeUserPatternId) || state.userPatterns[0];
+        return found && found.steps.length > 0 ? found.steps : [];
+      }
+
+      function buildArpSequence() {
+        const source = getActiveSourceNotes();
+        if (source.length === 0) return [];
+
+        const steps = getActiveSteps();
+        if (steps.length === 0) return [];
+
+        const sorted = [...source].sort((a, b) => a.note - b.note);
+        const N = sorted.length;
+        const seq = [];
+
+        for (let oct = 0; oct < state.octaves; oct++) {
+          steps.forEach((stepVal, idx) => {
+            if (stepVal === 0) {
+              seq.push({ rest: true, customStepIdx: idx });
+            } else {
+              const idx0 = stepVal - 1;
+              const noteIdx = idx0 % N;
+              const extraOct = Math.floor(idx0 / N);
+              const midiNote = sorted[noteIdx].note + (oct + extraOct) * 12;
+              if (midiNote >= 0 && midiNote <= 127) {
+                seq.push({
+                  note: midiNote,
+                  velocity: sorted[noteIdx].velocity,
+                  customStepIdx: idx
+                });
+              }
+            }
+          });
+        }
+        return seq;
+      }
+
+      function getStepDurationMs() {
+        const rateObj = RATE_OPTIONS.find(r => r.id === state.rateId) || RATE_OPTIONS[1];
+        return (60000 / state.bpm) * rateObj.beats;
+      }
+
+      function startArpeggiatorNow() {
+        if (state.isRunning) return;
+        state.isRunning = true;
+        state.arpSequenceIndex = 0;
+        state.arpStepCounter = 0;
+        state.nextNoteTime = performance.now() + 2;
+
+        schedulerTick();
+        state.schedulerTimer = setInterval(schedulerTick, SCHEDULER_TICK_MS);
+      }
+
+      function stopArpeggiator() {
+        state.isRunning = false;
+        if (state.schedulerTimer) {
+          clearInterval(state.schedulerTimer);
+          state.schedulerTimer = null;
+        }
+        state.activeCustomStepVisual = -1;
+        state.soundingNoteVisual = null;
+        dom.monitorOut.textContent = '—';
+        highlightCustomStep(-1);
+        updateKeyboardHighlights();
+      }
+
+      function schedulerTick() {
+        if (!state.isRunning) return;
+        const now = performance.now();
+        while (state.nextNoteTime < now + LOOKAHEAD_MS) {
+          scheduleSingleStep(state.nextNoteTime);
+          state.nextNoteTime += getStepDurationMs();
+        }
+      }
+
+      function scheduleSingleStep(stepTimeMs) {
+        const sequence = buildArpSequence();
+        if (sequence.length === 0) {
+          stopArpeggiator();
+          return;
+        }
+
+        const stepDurationMs = getStepDurationMs();
+        const isOddStep = state.arpStepCounter % 2 === 1;
+        const swingOffsetMs = isOddStep ? (state.swing / 100) * (stepDurationMs * 0.5) : 0;
+        const actualPlayTime = stepTimeMs + swingOffsetMs;
+
+        const chosen = sequence[state.arpSequenceIndex % sequence.length];
+        state.arpSequenceIndex++;
+
+        if (chosen.rest) {
+          const delayMs = Math.max(0, actualPlayTime - performance.now());
+          setTimeout(() => {
+            if (state.isRunning) highlightCustomStep(chosen.customStepIdx);
+          }, delayMs);
+        } else {
+          const velocity = state.fixedVelocityMode ? state.fixedVelocity : chosen.velocity;
+          const gateMs = Math.max(20, Math.min(stepDurationMs - 6, stepDurationMs * (state.gate / 100)));
+          sendMidiNote(chosen.note, velocity, actualPlayTime, gateMs, chosen.customStepIdx);
+        }
+
+        state.arpStepCounter++;
+      }
+
+      // =====================================================================
+      // 10. RENDERIZADO DE UI
+      // =====================================================================
+      function populateOutChannels() {
+        const labels = { 1: ' (CK61 Parte A)', 2: ' (CK61 Parte B)', 3: ' (CK61 Parte C)' };
+        dom.selOutCh.innerHTML = '';
+        for (let i = 1; i <= 16; i++) {
+          const opt = document.createElement('option');
+          opt.value = String(i - 1);
+          opt.textContent = `Canal ${i}${labels[i] || ''}`;
+          dom.selOutCh.appendChild(opt);
+        }
+        dom.selOutCh.value = String(state.outChannel);
+      }
+
+      function getNextDefaultPatternName() {
+        let n = 1;
+        while (state.userPatterns.some(p => p.name.toLowerCase() === `patrón ${n}`)) {
+          n++;
+        }
+        return `Patrón ${n}`;
+      }
+
+      function makeUniquePatternName(baseName) {
+        const clean = baseName.trim().slice(0, 24);
+        const exists = candidate => state.userPatterns.some(p => p.name.toLowerCase() === candidate.toLowerCase());
+        if (!exists(clean)) return clean;
+        for (let n = 2; n < 1000; n++) {
+          const suffix = ` (${n})`;
+          const candidate = clean.slice(0, 24 - suffix.length).trimEnd() + suffix;
+          if (!exists(candidate)) return candidate;
+        }
+        return clean;
+      }
+
+      function resumeArpIfNotesHeld() {
+        if (!state.isRunning && state.arpEnabled && getActiveSourceNotes().length > 0) {
+          startArpeggiatorNow();
+        }
+      }
+
+      function startNewCustomPattern() {
+        state.editorOpen = true;
+        state.editingUserPatternId = null;
+        state.customSteps = [];
+        dom.inpCustomName.value = '';
+        renderUserPatterns();
+        updateCustomBoxUI();
+        saveSettings();
+      }
+
+      function cancelEditor() {
+        if (state.userPatterns.length === 0) return;
+        state.editorOpen = false;
+        state.editingUserPatternId = null;
+        dom.inpCustomName.value = '';
+        const active = state.userPatterns.find(p => p.id === state.activeUserPatternId) || state.userPatterns[0];
+        state.activeUserPatternId = active.id;
+        applyPatternEngineParams(active);
+        renderUserPatterns();
+        updateCustomBoxUI();
+        saveSettings();
+        resumeArpIfNotesHeld();
+      }
+
+      function renderUserPatterns() {
+        dom.userPatternsTitle.textContent = state.userPatterns.length > 0
+          ? `Mis Patrones (${state.userPatterns.length})`
+          : 'Mis Patrones';
+        dom.userPatternsGrid.classList.toggle('hidden', state.userPatterns.length === 0);
+        dom.userPatternsGrid.innerHTML = '';
+
+        state.userPatterns.forEach(p => {
+          const isActive = !state.editorOpen && state.activeUserPatternId === p.id;
+          const item = document.createElement('div');
+          item.className = 'user-pattern-item';
+
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = `pattern-btn user-pattern-card${isActive ? ' active' : ''}`;
+
+          const details = [
+            p.bpm ? `${p.bpm} BPM` : null,
+            p.rateId || null,
+            p.octaves ? `${p.octaves} oct` : null,
+            p.gate !== null && p.gate !== undefined ? `Gate ${p.gate}%` : null,
+            p.swing !== null && p.swing !== undefined ? `Swing ${p.swing}%` : null,
+            typeof p.fixedVelocityMode === 'boolean'
+              ? (p.fixedVelocityMode ? `Vel fija ${p.fixedVelocity ?? 100}` : 'Dinámica teclado')
+              : null
+          ].filter(Boolean);
+          if (details.length > 0) card.title = details.join(' · ');
+
+          const nameSpan = document.createElement('span');
+          nameSpan.className = 'p-name';
+          nameSpan.textContent = p.name;
+
+          const subSpan = document.createElement('span');
+          subSpan.className = 'p-sub';
+          subSpan.textContent = [
+            formatStepsLabel(p.steps),
+            p.rateId || null,
+            p.bpm ? `${p.bpm} BPM` : null
+          ].filter(Boolean).join(' · ');
+
+          card.appendChild(nameSpan);
+          card.appendChild(subSpan);
+
+          card.addEventListener('click', () => {
+            state.activeUserPatternId = p.id;
+            state.editorOpen = false;
+            state.editingUserPatternId = null;
+            dom.inpCustomName.value = '';
+            applyPatternEngineParams(p);
+            renderUserPatterns();
+            updateCustomBoxUI();
+            saveSettings();
+            resumeArpIfNotesHeld();
+          });
+
+          const actions = document.createElement('div');
+          actions.className = 'up-actions';
+
+          const btnEdit = document.createElement('button');
+          btnEdit.type = 'button';
+          btnEdit.className = 'up-icon-btn';
+          btnEdit.title = 'Editar patrón';
+          btnEdit.textContent = '✎';
+          btnEdit.addEventListener('click', () => editUserPattern(p.id));
+
+          const btnDel = document.createElement('button');
+          btnDel.type = 'button';
+          btnDel.className = 'up-icon-btn del';
+          btnDel.title = 'Eliminar patrón';
+          btnDel.textContent = '×';
+          btnDel.addEventListener('click', () => deleteUserPattern(p.id));
+
+          actions.appendChild(btnEdit);
+          actions.appendChild(btnDel);
+
+          item.appendChild(card);
+          item.appendChild(actions);
+          dom.userPatternsGrid.appendChild(item);
+        });
+      }
+
+      function saveCurrentCustomPattern(forceNew = false) {
+        if (state.customSteps.length === 0) {
+          showToast('Añade al menos un paso antes de guardar.', 'warn');
+          return;
+        }
+        const rawName = dom.inpCustomName.value.trim().slice(0, 24);
+        const steps = [...state.customSteps];
+        const engineParams = captureEngineParams();
+        let toastMsg = '';
+
+        if (!forceNew && state.editingUserPatternId) {
+          const idx = state.userPatterns.findIndex(p => p.id === state.editingUserPatternId);
+          if (idx >= 0) {
+            const existing = state.userPatterns[idx];
+            state.userPatterns[idx] = {
+              id: existing.id,
+              name: rawName || existing.name,
+              steps,
+              ...engineParams
+            };
+            state.activeUserPatternId = existing.id;
+            toastMsg = `Patrón actualizado: ${state.userPatterns[idx].name}`;
+          }
+        }
+
+        if (!toastMsg && !forceNew && rawName) {
+          const sameName = state.userPatterns.find(p => p.name.toLowerCase() === rawName.toLowerCase());
+          if (sameName) {
+            Object.assign(sameName, { name: rawName, steps, ...engineParams });
+            state.activeUserPatternId = sameName.id;
+            toastMsg = `Patrón actualizado: ${sameName.name}`;
+          }
+        }
+
+        if (!toastMsg) {
+          const name = rawName
+            ? (forceNew ? makeUniquePatternName(rawName) : rawName)
+            : getNextDefaultPatternName();
+          const id = `p_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+          state.userPatterns.push({ id, name, steps, ...engineParams });
+          state.activeUserPatternId = id;
+          toastMsg = `Patrón guardado: ${name}`;
+        }
+
+        state.editorOpen = false;
+        state.editingUserPatternId = null;
+        dom.inpCustomName.value = '';
+        renderUserPatterns();
+        updateCustomBoxUI();
+        persistPatternsToJson();
+        resumeArpIfNotesHeld();
+        showToast(toastMsg, 'success');
+      }
+
+      function editUserPattern(id) {
+        const found = state.userPatterns.find(p => p.id === id);
+        if (!found) return;
+        state.customSteps = [...found.steps];
+        state.editingUserPatternId = found.id;
+        state.editorOpen = true;
+        dom.inpCustomName.value = found.name;
+        applyPatternEngineParams(found);
+        renderUserPatterns();
+        updateCustomBoxUI();
+        resumeArpIfNotesHeld();
+        dom.inpCustomName.focus();
+      }
+
+      function deleteUserPattern(id) {
+        state.userPatterns = state.userPatterns.filter(p => p.id !== id);
+        if (state.editingUserPatternId === id) {
+          state.editingUserPatternId = null;
+          dom.inpCustomName.value = '';
+        }
+        if (state.userPatterns.length === 0) {
+          state.activeUserPatternId = null;
+          state.editorOpen = true;
+          state.customSteps = [];
+        } else if (state.activeUserPatternId === id) {
+          const fallback = state.userPatterns[0];
+          state.activeUserPatternId = fallback.id;
+          applyPatternEngineParams(fallback);
+        }
+        renderUserPatterns();
+        updateCustomBoxUI();
+        persistPatternsToJson();
+        showToast('Patrón eliminado.', 'warn');
+      }
+
+      function updateCustomBoxUI() {
+        const isEditing = Boolean(state.editingUserPatternId);
+        dom.customBox.classList.toggle('hidden', !state.editorOpen);
+        dom.btnCancelEdit.classList.toggle('hidden', state.userPatterns.length === 0);
+        dom.btnSavePattern.textContent = isEditing ? 'Actualizar' : 'Guardar patrón';
+        dom.btnSaveAsNewPattern.classList.toggle('hidden', !isEditing);
+        if (state.editorOpen) renderCustomSteps();
+      }
+
+      function renderCustomSteps() {
+        dom.customStepsRow.innerHTML = '';
+        if (state.customSteps.length === 0) {
+          const hint = document.createElement('span');
+          hint.className = 'empty-steps-hint';
+          hint.textContent = 'Pulsa los números abajo para crear el orden…';
+          dom.customStepsRow.appendChild(hint);
+          return;
+        }
+        state.customSteps.forEach((val, idx) => {
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          const isPlaying = state.activeCustomStepVisual === idx;
+          chip.className = `step-chip${val === 0 ? ' rest' : ''}${isPlaying ? ' playing' : ''}`;
+          chip.dataset.cstep = String(idx);
+          chip.textContent = val === 0 ? '—' : String(val);
+          chip.title = 'Clic para eliminar este paso';
+          chip.addEventListener('click', () => {
+            state.customSteps.splice(idx, 1);
+            renderCustomSteps();
+            saveSettings();
+          });
+          dom.customStepsRow.appendChild(chip);
+        });
+      }
+
+      function highlightCustomStep(stepIdx) {
+        state.activeCustomStepVisual = stepIdx;
+        if (!state.editorOpen) return;
+        const chips = dom.customStepsRow.querySelectorAll('.step-chip');
+        chips.forEach((chip, idx) => {
+          chip.classList.toggle('playing', idx === stepIdx);
+        });
+      }
+
+      function renderRates() {
+        dom.rateButtons.innerHTML = '';
+        RATE_OPTIONS.forEach(r => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `seg-btn${state.rateId === r.id ? ' active-cyan' : ''}`;
+          btn.textContent = r.label;
+          btn.addEventListener('click', () => {
+            state.rateId = r.id;
+            renderRates();
+            saveSettings();
+          });
+          dom.rateButtons.appendChild(btn);
+        });
+      }
+
+      function renderOctaves() {
+        dom.octaveButtons.innerHTML = '';
+        [1, 2, 3, 4].forEach(oct => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `seg-btn${state.octaves === oct ? ' active-amber' : ''}`;
+          btn.textContent = String(oct);
+          btn.addEventListener('click', () => {
+            state.octaves = oct;
+            renderOctaves();
+            saveSettings();
+          });
+          dom.octaveButtons.appendChild(btn);
+        });
+      }
+
+      function updateFlagsUI() {
+        dom.btnLatch.textContent = `HOLD: ${state.latch ? 'ON' : 'OFF'}`;
+        dom.btnLatch.className = `btn-flag${state.latch ? ' on-cyan' : ''}`;
+
+        dom.btnRetrigger.textContent = `RETRIG: ${state.retrigger ? 'ON' : 'OFF'}`;
+        dom.btnRetrigger.className = `btn-flag${state.retrigger ? ' on-cyan-soft' : ''}`;
+      }
+
+      function syncEngineControlsUI() {
+        dom.rngBpm.value = state.bpm;
+        dom.bpmDisplay.textContent = state.bpm;
+        dom.rngGate.value = state.gate;
+        dom.gateDisplay.textContent = `${state.gate}%`;
+        dom.rngSwing.value = state.swing;
+        dom.swingDisplay.textContent = `${state.swing}%`;
+        dom.btnVelMode.textContent = state.fixedVelocityMode ? 'Fija' : 'Dinámica teclado';
+        dom.rngVelocity.value = state.fixedVelocity;
+        dom.velDisplay.textContent = state.fixedVelocity;
+        dom.rngVelocity.disabled = !state.fixedVelocityMode;
+      }
+
+      function updateMonitorUI() {
+        const src = getActiveSourceNotes();
+        if (src.length === 0) {
+          dom.monitorChord.textContent = '—';
+          dom.monitorNotes.textContent = '';
+          return;
+        }
+        dom.monitorChord.textContent = detectChord(src);
+        const sorted = [...src].sort((a, b) => a.note - b.note);
+        dom.monitorNotes.textContent = sorted.map(n => midiToName(n.note)).join(' · ');
+      }
+
+      // =====================================================================
+      // 11. TECLADO TÁCTIL MULTITOUCH + QWERTY
+      // =====================================================================
+      function renderVirtualKeyboard() {
+        dom.virtualKeyboard.innerHTML = '';
+        const startMidi = (state.kbdBaseOctave + 1) * 12;
+        const endMidi = startMidi + 24;
+        dom.kbdOctLabel.textContent = `C${state.kbdBaseOctave}–C${state.kbdBaseOctave + 2}`;
+
+        const whites = [];
+        const blacks = [];
+        for (let m = startMidi; m <= endMidi; m++) {
+          const pc = m % 12;
+          if ([1, 3, 6, 8, 10].includes(pc)) {
+            blacks.push({ midi: m, whiteIdxBefore: whites.length - 1 });
+          } else {
+            whites.push({ midi: m, name: midiToName(m) });
+          }
+        }
+
+        const whiteRow = document.createElement('div');
+        whiteRow.className = 'white-row';
+        whites.forEach(w => {
+          const key = document.createElement('button');
+          key.type = 'button';
+          key.dataset.midi = w.midi;
+          key.className = 'vk-key vk-white';
+          key.textContent = w.midi % 12 === 0 ? w.name : '';
+          attachPointerEvents(key, w.midi);
+          whiteRow.appendChild(key);
+        });
+        dom.virtualKeyboard.appendChild(whiteRow);
+
+        const whiteCount = whites.length;
+        blacks.forEach(b => {
+          const key = document.createElement('button');
+          key.type = 'button';
+          key.dataset.midi = b.midi;
+          key.className = 'vk-key vk-black';
+          const leftPct = ((b.whiteIdxBefore + 1) / whiteCount) * 100;
+          const widthPct = (0.62 / whiteCount) * 100;
+          key.style.left = `calc(${leftPct}% - ${widthPct / 2}%)`;
+          key.style.width = `${widthPct}%`;
+          attachPointerEvents(key, b.midi);
+          dom.virtualKeyboard.appendChild(key);
+        });
+
+        updateKeyboardHighlights();
+      }
+
+      function attachPointerEvents(el, midiNote) {
+        const activePointers = new Set();
+        const down = (e) => {
+          e.preventDefault();
+          if (activePointers.has(e.pointerId)) return;
+          activePointers.add(e.pointerId);
+          if (activePointers.size === 1) handleNoteOn(midiNote, 105);
+        };
+        const up = (e) => {
+          if (!activePointers.has(e.pointerId)) return;
+          activePointers.delete(e.pointerId);
+          if (activePointers.size === 0) handleNoteOff(midiNote);
+        };
+        el.addEventListener('pointerdown', down);
+        el.addEventListener('pointerup', up);
+        el.addEventListener('pointerleave', up);
+        el.addEventListener('pointercancel', up);
+      }
+
+      let soundingVisualTimer = null;
+      function setVisualSoundingNote(midiNote, durationMs, customStepIdx = -1) {
+        state.soundingNoteVisual = midiNote;
+        dom.monitorOut.textContent = midiToName(midiNote);
+        if (customStepIdx >= 0) highlightCustomStep(customStepIdx);
+        updateKeyboardHighlights();
+
+        clearTimeout(soundingVisualTimer);
+        soundingVisualTimer = setTimeout(() => {
+          if (state.soundingNoteVisual === midiNote) {
+            state.soundingNoteVisual = null;
+            updateKeyboardHighlights();
+          }
+        }, Math.max(35, durationMs));
+      }
+
+      function updateKeyboardHighlights() {
+        const heldSet = new Set(getActiveSourceNotes().map(n => n.note));
+        const keys = dom.virtualKeyboard.querySelectorAll('.vk-key');
+        keys.forEach(key => {
+          const m = Number(key.dataset.midi);
+          key.classList.toggle('sounding', state.soundingNoteVisual === m);
+          key.classList.toggle('held', state.soundingNoteVisual !== m && heldSet.has(m));
+        });
+      }
+
+      // =====================================================================
+      // 12. EVENTOS
+      // =====================================================================
+      function setBpm(val) {
+        state.bpm = Math.max(40, Math.min(240, Math.round(Number(val) || 110)));
+        dom.rngBpm.value = state.bpm;
+        dom.bpmDisplay.textContent = state.bpm;
+        saveSettings();
+      }
+
+      function bindEvents() {
+        dom.btnPower.addEventListener('click', () => {
+          state.arpEnabled = !state.arpEnabled;
+          if (!state.arpEnabled) {
+            releaseAllNotes();
+            dom.powerText.textContent = 'BYPASS (THRU)';
+            dom.btnPower.classList.remove('active');
+          } else {
+            dom.powerText.textContent = 'ARP ACTIVO';
+            dom.btnPower.classList.add('active');
+          }
+        });
+
+        dom.btnPanic.addEventListener('click', triggerPanic);
+
+        const openGuide = () => dom.guideModal.classList.remove('hidden');
+        const closeGuide = () => dom.guideModal.classList.add('hidden');
+        dom.btnGuide.addEventListener('click', openGuide);
+        dom.btnOpenGuideFromBanner.addEventListener('click', openGuide);
+        dom.btnCloseGuide.addEventListener('click', closeGuide);
+        dom.guideModal.addEventListener('click', e => {
+          if (e.target === dom.guideModal) closeGuide();
+        });
+
+        dom.selMidiIn.addEventListener('change', e => {
+          state.selectedInputId = e.target.value;
+          bindSelectedInput();
+        });
+        dom.selMidiOut.addEventListener('change', e => {
+          triggerPanic();
+          state.selectedOutputId = e.target.value;
+        });
+        dom.selOutCh.addEventListener('change', e => {
+          triggerPanic();
+          state.outChannel = Number(e.target.value);
+          saveSettings();
+        });
+        dom.btnRefreshMidi.addEventListener('click', () => {
+          if (state.midiAccess) refreshMIDIDevices(true);
+          else initMIDI();
+        });
+        dom.btnLocalOff.addEventListener('click', () => sendLocalControl(false));
+        dom.btnLocalOn.addEventListener('click', () => sendLocalControl(true));
+        dom.chkPreviewAudio.addEventListener('change', e => {
+          state.previewAudio = e.target.checked;
+          if (state.previewAudio) ensureAudioContext();
+        });
+
+        dom.btnLatch.addEventListener('click', () => {
+          state.latch = !state.latch;
+          if (!state.latch && state.heldNotes.length === 0) {
+            clearCaptureTimer();
+            state.latchedNotes = [];
+            stopArpeggiator();
+            updateMonitorUI();
+            updateKeyboardHighlights();
+          } else if (state.latch && state.heldNotes.length > 0) {
+            state.latchedNotes = [...state.heldNotes];
+          }
+          updateFlagsUI();
+          saveSettings();
+        });
+
+        dom.btnRetrigger.addEventListener('click', () => {
+          state.retrigger = !state.retrigger;
+          updateFlagsUI();
+          saveSettings();
+        });
+
+        // Botones del editor personalizado
+        dom.btnNewUserPattern.addEventListener('click', startNewCustomPattern);
+
+        dom.customBox.querySelectorAll('[data-step-add]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (state.customSteps.length >= 16) {
+              showToast('Máximo 16 pasos en el patrón.', 'warn');
+              return;
+            }
+            state.customSteps.push(Number(btn.dataset.stepAdd));
+            renderCustomSteps();
+            saveSettings();
+            resumeArpIfNotesHeld();
+          });
+        });
+
+        dom.customBox.querySelectorAll('[data-preset]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.customSteps = btn.dataset.preset.split(',').map(Number);
+            renderCustomSteps();
+            saveSettings();
+            resumeArpIfNotesHeld();
+          });
+        });
+
+        dom.btnCustomBack.addEventListener('click', () => {
+          if (state.customSteps.length > 0) {
+            state.customSteps.pop();
+            renderCustomSteps();
+            saveSettings();
+          }
+        });
+
+        dom.btnCustomClear.addEventListener('click', () => {
+          state.customSteps = [];
+          renderCustomSteps();
+          saveSettings();
+        });
+
+        dom.btnCancelEdit.addEventListener('click', cancelEditor);
+
+        dom.btnSavePattern.addEventListener('click', () => saveCurrentCustomPattern(false));
+        dom.btnSaveAsNewPattern.addEventListener('click', () => saveCurrentCustomPattern(true));
+        dom.inpCustomName.addEventListener('keydown', e => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            saveCurrentCustomPattern(false);
+          }
+        });
+
+        dom.btnLinkJson.addEventListener('click', linkJsonFile);
+        dom.btnExportJson.addEventListener('click', exportJsonFile);
+        dom.btnImportJson.addEventListener('click', () => dom.fileImportJson.click());
+        dom.fileImportJson.addEventListener('change', e => {
+          const file = e.target.files && e.target.files[0];
+          if (file) importJsonFile(file);
+          e.target.value = '';
+        });
+
+        // BPM & Tap Tempo
+        dom.rngBpm.addEventListener('input', e => setBpm(e.target.value));
+        dom.btnBpmDown.addEventListener('click', () => setBpm(state.bpm - 1));
+        dom.btnBpmUp.addEventListener('click', () => setBpm(state.bpm + 1));
+        dom.btnTapTempo.addEventListener('click', () => {
+          const now = performance.now();
+          if (state.tapTimes.length > 0 && now - state.tapTimes[state.tapTimes.length - 1] > 2000) {
+            state.tapTimes = [];
+          }
+          state.tapTimes.push(now);
+          if (state.tapTimes.length > 5) state.tapTimes.shift();
+          if (state.tapTimes.length >= 2) {
+            let sum = 0;
+            for (let i = 1; i < state.tapTimes.length; i++) {
+              sum += state.tapTimes[i] - state.tapTimes[i - 1];
+            }
+            setBpm(60000 / (sum / (state.tapTimes.length - 1)));
+          }
+        });
+
+        // Gate, Swing, Velocidad
+        dom.rngGate.addEventListener('input', e => {
+          state.gate = Number(e.target.value);
+          dom.gateDisplay.textContent = `${state.gate}%`;
+          saveSettings();
+        });
+        dom.rngSwing.addEventListener('input', e => {
+          state.swing = Number(e.target.value);
+          dom.swingDisplay.textContent = `${state.swing}%`;
+          saveSettings();
+        });
+        dom.btnVelMode.addEventListener('click', () => {
+          state.fixedVelocityMode = !state.fixedVelocityMode;
+          syncEngineControlsUI();
+          saveSettings();
+        });
+        dom.rngVelocity.addEventListener('input', e => {
+          state.fixedVelocity = Number(e.target.value);
+          dom.velDisplay.textContent = state.fixedVelocity;
+          saveSettings();
+        });
+
+        // Teclado virtual y botón soltar
+        dom.btnKbdOctDown.addEventListener('click', () => {
+          if (state.kbdBaseOctave > 1) {
+            state.kbdBaseOctave--;
+            renderVirtualKeyboard();
+            saveSettings();
+          }
+        });
+        dom.btnKbdOctUp.addEventListener('click', () => {
+          if (state.kbdBaseOctave < 5) {
+            state.kbdBaseOctave++;
+            renderVirtualKeyboard();
+            saveSettings();
+          }
+        });
+        dom.btnStopHold.addEventListener('click', releaseAllNotes);
+
+        // Teclado QWERTY para pruebas desde ordenador
+        const qwertyMap = {
+          a: 0, w: 1, s: 2, e: 3, d: 4, f: 5, t: 6,
+          g: 7, y: 8, h: 9, u: 10, j: 11, k: 12, o: 13, l: 14
+        };
+        const pressedQwerty = new Map();
+
+        window.addEventListener('keydown', e => {
+          if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+          const tag = (e.target && e.target.tagName) || '';
+          if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+          const key = e.key.toLowerCase();
+          if (Object.prototype.hasOwnProperty.call(qwertyMap, key) && !pressedQwerty.has(key)) {
+            const midiNote = (state.kbdBaseOctave + 1) * 12 + qwertyMap[key];
+            pressedQwerty.set(key, midiNote);
+            handleNoteOn(midiNote, 105);
+          }
+        });
+
+        window.addEventListener('keyup', e => {
+          const key = e.key.toLowerCase();
+          if (pressedQwerty.has(key)) {
+            const midiNote = pressedQwerty.get(key);
+            pressedQwerty.delete(key);
+            handleNoteOff(midiNote);
+          }
+        });
+      }
+
+      // =====================================================================
+      // 13. ARRANQUE
+      // =====================================================================
+      window.addEventListener('DOMContentLoaded', () => {
+        loadSettings();
+        populateOutChannels();
+        bindEvents();
+        renderUserPatterns();
+        updateCustomBoxUI();
+        renderRates();
+        renderOctaves();
+        updateFlagsUI();
+        syncEngineControlsUI();
+        renderVirtualKeyboard();
+        updateMonitorUI();
+        initMIDI();
+        initPatternSync();
+      });
+    })();
+  </script>
+</body>
+</html>
