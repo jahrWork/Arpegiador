@@ -29,6 +29,7 @@ def default_payload():
         "version": 1,
         "updatedAt": 0,
         "activeUserPatternId": None,
+        "targetLiveSet": None,
         "userPatterns": [],
     }
 
@@ -77,6 +78,7 @@ def read_patterns_payload() -> dict:
 
     data.setdefault("version", 1)
     data.setdefault("activeUserPatternId", None)
+    data.setdefault("targetLiveSet", None)
     return data
 
 
@@ -169,12 +171,23 @@ class ArpHandler(http.server.SimpleHTTPRequestHandler):
         else:
             updated_at = now_ms
 
+        target_ls = payload.get("targetLiveSet")
+        if isinstance(target_ls, dict) and isinstance(target_ls.get("pc"), int):
+            clean_ls = {
+                "msb": target_ls.get("msb") if isinstance(target_ls.get("msb"), int) else None,
+                "lsb": target_ls.get("lsb") if isinstance(target_ls.get("lsb"), int) else None,
+                "pc": target_ls["pc"],
+            }
+        else:
+            clean_ls = None
+
         normalized = {
             "version": 1,
             "updatedAt": updated_at,
             "activeUserPatternId": payload.get("activeUserPatternId")
             if isinstance(payload.get("activeUserPatternId"), str)
             else None,
+            "targetLiveSet": clean_ls,
             "userPatterns": payload["userPatterns"],
         }
 

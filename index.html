@@ -624,6 +624,58 @@
       gap: 6px;
     }
 
+    .liveset-bar {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .liveset-info {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .liveset-meta {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .liveset-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .form-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .form-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
     /* Columna derecha: Tempo y Motor */
     .engine-stack {
       display: flex;
@@ -1066,6 +1118,19 @@
           <select id="selOutCh"></select>
         </div>
       </div>
+
+      <div class="liveset-bar">
+        <div class="liveset-info">
+          <span class="mon-label">Live Set Arp</span>
+          <span id="liveSetTargetBadge" class="badge">Todos los Live Sets</span>
+          <span id="liveSetLastText" class="liveset-meta">Detectado: —</span>
+        </div>
+        <div class="liveset-actions">
+          <button id="btnLearnLiveSet" type="button" class="btn-sm btn-amber-soft">Aprender Live Set</button>
+          <button id="btnUseLastLiveSet" type="button" class="btn-sm hidden">Fijar detectado</button>
+          <button id="btnClearLiveSet" type="button" class="btn-sm hidden">Usar en todos</button>
+        </div>
+      </div>
     </section>
 
     <!-- PATRONES + MOTOR -->
@@ -1129,6 +1194,7 @@
         <div class="json-sync-bar">
           <span id="jsonSyncStatus" class="json-sync-status">JSON: Local</span>
           <div class="json-sync-actions">
+            <button id="btnGithubSync" type="button" class="btn-sm btn-amber-soft" title="Sincronizar patrones.json directo con tu repositorio de GitHub">Conectar GitHub</button>
             <button id="btnLinkJson" type="button" class="btn-sm hidden" title="Vincular patrones.json para guardar automáticamente">Vincular JSON</button>
             <button id="btnImportJson" type="button" class="btn-sm">Importar JSON</button>
             <button id="btnExportJson" type="button" class="btn-sm">Exportar JSON</button>
@@ -1255,7 +1321,47 @@
           <li>Pulsa <strong>Local OFF</strong> para que el teclado no dispare la nota directa además del arpegio. Al terminar, pulsa <strong>Local ON</strong>.</li>
           <li>Activa <strong>HOLD</strong> si quieres que el arpegio siga sonando al soltar el acorde; al pulsar un nuevo acorde completo reemplazará al anterior limpiamente.</li>
           <li><strong>Sincronización PC → iPad (Dropbox):</strong> en el PC abre <code>abrir_arpegiador.bat</code>. Cada patrón que guardes o actualices se escribirá automáticamente en <code>patrones.json</code> y dentro de este archivo HTML para que el iPad lo cargue automáticamente al abrirlo desde Dropbox.</li>
+          <li><strong>Solo en 1 Live Set del CK61:</strong> activa la transmisión de <code>Program Change / Bank Select</code> en el teclado (<code>[MENU] → General → MIDI</code>), pulsa <strong>Aprender Live Set</strong> y selecciona ese Live Set en el CK61. Al entrar en él activará el arpegio + <code>Local OFF</code>; al cambiar a otro Live Set lo pausará y volverá a <code>Local ON</code> automáticamente.</li>
         </ol>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CONEXIÓN GITHUB -->
+  <div id="githubModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>Sincronizar directo con GitHub</h2>
+        <button id="btnCloseGithub" type="button" class="btn-sm">Cerrar</button>
+      </div>
+      <div class="modal-body">
+        <p style="margin:0 0 8px;">
+          Conecta un <em>Fine-grained Personal Access Token</em> de GitHub limitado solo a este repositorio con permiso <code>Contents: Read and write</code>. Se guarda únicamente en este navegador (nunca en <code>patrones.json</code>).
+        </p>
+        <div class="form-stack">
+          <div class="field">
+            <label for="inpGhRepo">Repositorio (usuario/repo)</label>
+            <input id="inpGhRepo" class="text-input" type="text" placeholder="jahrWork/Arpegiador" autocomplete="off">
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="inpGhBranch">Rama</label>
+              <input id="inpGhBranch" class="text-input" type="text" value="main" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="inpGhPath">Archivo JSON</label>
+              <input id="inpGhPath" class="text-input" type="text" value="patrones.json" autocomplete="off">
+            </div>
+          </div>
+          <div class="field">
+            <label for="inpGhToken">Token de GitHub</label>
+            <input id="inpGhToken" class="text-input" type="password" placeholder="github_pat_..." autocomplete="off">
+          </div>
+          <div class="form-actions">
+            <button id="btnGhDisconnect" type="button" class="btn-sm btn-panic hidden">Desconectar</button>
+            <button id="btnGhSave" type="button" class="btn-sm btn-amber-soft" style="margin-left:auto;">Conectar y sincronizar</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -1306,6 +1412,7 @@
       ];
 
       const STORAGE_KEY = 'ck61_arp_v2_state';
+      const GITHUB_STORAGE_KEY = 'ck61_arp_github_v1';
       const CHORD_CAPTURE_MS = 28;
       const LOOKAHEAD_MS = 75;
       const SCHEDULER_TICK_MS = 20;
@@ -1323,6 +1430,14 @@
         patternsUpdatedAt: 0,
         syncMode: 'local',
         linkedFileHandle: null,
+        githubConfig: null,
+        githubSha: null,
+        targetLiveSet: null,
+        lastLiveSet: null,
+        pendingBankMsb: null,
+        pendingBankLsb: null,
+        learningLiveSet: false,
+        liveSetPaused: false,
         latch: false,
         retrigger: true,
 
@@ -1385,6 +1500,11 @@
         btnLocalOff: $('btnLocalOff'),
         btnLocalOn: $('btnLocalOn'),
         chkPreviewAudio: $('chkPreviewAudio'),
+        liveSetTargetBadge: $('liveSetTargetBadge'),
+        liveSetLastText: $('liveSetLastText'),
+        btnLearnLiveSet: $('btnLearnLiveSet'),
+        btnUseLastLiveSet: $('btnUseLastLiveSet'),
+        btnClearLiveSet: $('btnClearLiveSet'),
 
         btnLatch: $('btnLatch'),
         btnRetrigger: $('btnRetrigger'),
@@ -1400,10 +1520,19 @@
         btnSavePattern: $('btnSavePattern'),
         btnSaveAsNewPattern: $('btnSaveAsNewPattern'),
         jsonSyncStatus: $('jsonSyncStatus'),
+        btnGithubSync: $('btnGithubSync'),
         btnLinkJson: $('btnLinkJson'),
         btnImportJson: $('btnImportJson'),
         btnExportJson: $('btnExportJson'),
         fileImportJson: $('fileImportJson'),
+        githubModal: $('githubModal'),
+        btnCloseGithub: $('btnCloseGithub'),
+        inpGhRepo: $('inpGhRepo'),
+        inpGhBranch: $('inpGhBranch'),
+        inpGhPath: $('inpGhPath'),
+        inpGhToken: $('inpGhToken'),
+        btnGhSave: $('btnGhSave'),
+        btnGhDisconnect: $('btnGhDisconnect'),
 
         bpmDisplay: $('bpmDisplay'),
         rngBpm: $('rngBpm'),
@@ -1473,6 +1602,7 @@
             customSteps: state.customSteps,
             userPatterns: state.userPatterns,
             patternsUpdatedAt: state.patternsUpdatedAt,
+            targetLiveSet: state.targetLiveSet,
             latch: state.latch,
             retrigger: state.retrigger,
             bpm: state.bpm,
@@ -1535,6 +1665,31 @@
         syncEngineControlsUI();
       }
 
+      function sanitizeLiveSet(obj) {
+        if (!obj || typeof obj !== 'object') return null;
+        const pc = Number(obj.pc);
+        if (!Number.isInteger(pc) || pc < 0 || pc > 127) return null;
+        const msb = obj.msb !== null && obj.msb !== undefined && Number.isInteger(Number(obj.msb)) && Number(obj.msb) >= 0 && Number(obj.msb) <= 127
+          ? Number(obj.msb)
+          : null;
+        const lsb = obj.lsb !== null && obj.lsb !== undefined && Number.isInteger(Number(obj.lsb)) && Number(obj.lsb) >= 0 && Number(obj.lsb) <= 127
+          ? Number(obj.lsb)
+          : null;
+        return { msb, lsb, pc };
+      }
+
+      function liveSetKey(ls) {
+        return ls ? `${ls.msb ?? '-'}:${ls.lsb ?? '-'}:${ls.pc}` : '';
+      }
+
+      function formatLiveSet(ls) {
+        if (!ls) return '—';
+        if (ls.msb !== null || ls.lsb !== null) {
+          return `${ls.msb ?? 0}/${ls.lsb ?? 0} · PC ${ls.pc + 1}`;
+        }
+        return `PC ${ls.pc + 1}`;
+      }
+
       function loadSettings() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
@@ -1544,6 +1699,7 @@
           if (Number.isFinite(saved.patternsUpdatedAt) && saved.patternsUpdatedAt >= 0) {
             state.patternsUpdatedAt = saved.patternsUpdatedAt;
           }
+          state.targetLiveSet = sanitizeLiveSet(saved.targetLiveSet);
           if (Array.isArray(saved.userPatterns)) {
             state.userPatterns = saved.userPatterns
               .filter(p => p && typeof p.id === 'string' && p.id.trim() !== '' && typeof p.name === 'string')
@@ -1605,8 +1761,9 @@
         const activeUserPatternId = typeof data.activeUserPatternId === 'string'
           ? data.activeUserPatternId
           : null;
+        const targetLiveSet = sanitizeLiveSet(data.targetLiveSet);
 
-        return { updatedAt, activeUserPatternId, userPatterns };
+        return { updatedAt, activeUserPatternId, userPatterns, targetLiveSet };
       }
 
       function buildPatternsExportPayload() {
@@ -1614,14 +1771,167 @@
           version: 1,
           updatedAt: state.patternsUpdatedAt || Date.now(),
           activeUserPatternId: state.activeUserPatternId,
+          targetLiveSet: state.targetLiveSet,
           userPatterns: state.userPatterns
         };
+      }
+
+      function utf8ToBase64(str) {
+        const bytes = new TextEncoder().encode(str);
+        let bin = '';
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        return btoa(bin);
+      }
+
+      function base64ToUtf8(b64) {
+        const bin = atob(String(b64 || '').replace(/\s+/g, ''));
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return new TextDecoder().decode(bytes);
+      }
+
+      function detectDefaultGitHubRepo() {
+        try {
+          if (location.hostname.endsWith('.github.io')) {
+            const owner = location.hostname.split('.')[0];
+            const seg = location.pathname.split('/').filter(Boolean)[0];
+            if (owner && seg) return `${owner}/${seg}`;
+          }
+        } catch (_) {}
+        return 'jahrWork/Arpegiador';
+      }
+
+      function loadGitHubConfig() {
+        try {
+          const raw = localStorage.getItem(GITHUB_STORAGE_KEY);
+          if (!raw) return null;
+          const obj = JSON.parse(raw);
+          if (!obj || typeof obj.owner !== 'string' || typeof obj.repo !== 'string' || typeof obj.token !== 'string') {
+            return null;
+          }
+          const owner = obj.owner.trim();
+          const repo = obj.repo.trim();
+          const token = obj.token.trim();
+          if (!owner || !repo || !token) return null;
+          return {
+            owner,
+            repo,
+            branch: (typeof obj.branch === 'string' && obj.branch.trim()) || 'main',
+            path: (typeof obj.path === 'string' && obj.path.trim().replace(/^\/+/, '')) || 'patrones.json',
+            token
+          };
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function saveGitHubConfig(cfg) {
+        try {
+          localStorage.setItem(GITHUB_STORAGE_KEY, JSON.stringify(cfg));
+        } catch (_) {}
+      }
+
+      function clearGitHubConfig() {
+        try {
+          localStorage.removeItem(GITHUB_STORAGE_KEY);
+        } catch (_) {}
+      }
+
+      function githubContentsUrl(cfg) {
+        const encodedPath = cfg.path.split('/').map(encodeURIComponent).join('/');
+        return `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${encodedPath}`;
+      }
+
+      function githubHeaders(token) {
+        return {
+          Accept: 'application/vnd.github+json',
+          Authorization: `Bearer ${token}`,
+          'X-GitHub-Api-Version': '2022-11-28'
+        };
+      }
+
+      async function fetchGitHubPatterns(cfg) {
+        const url = `${githubContentsUrl(cfg)}?ref=${encodeURIComponent(cfg.branch)}`;
+        const res = await fetch(url, {
+          headers: githubHeaders(cfg.token),
+          cache: 'no-store'
+        });
+        if (res.status === 404) {
+          return { missing: true, sha: null, data: null };
+        }
+        if (res.status === 401 || res.status === 403) {
+          throw new Error('Token inválido o sin permiso Contents (Read/Write)');
+        }
+        if (!res.ok) {
+          throw new Error(`GitHub HTTP ${res.status}`);
+        }
+        const json = await res.json();
+        const decoded = base64ToUtf8(json.content || '');
+        const data = decoded.trim() ? JSON.parse(decoded) : null;
+        return { missing: false, sha: json.sha || null, data };
+      }
+
+      let githubWriteQueue = Promise.resolve();
+
+      function pushPatternsToGitHub(payload) {
+        const cfg = state.githubConfig;
+        if (!cfg || !cfg.token) return Promise.resolve();
+
+        const run = async () => {
+          let sha = state.githubSha;
+          if (!sha) {
+            const current = await fetchGitHubPatterns(cfg);
+            sha = current.sha;
+          }
+
+          const sendPut = async (useSha) => {
+            const body = {
+              message: 'Actualizar patrones CK61 ARP',
+              content: utf8ToBase64(JSON.stringify(payload, null, 2) + '\n'),
+              branch: cfg.branch
+            };
+            if (useSha) body.sha = useSha;
+            return fetch(githubContentsUrl(cfg), {
+              method: 'PUT',
+              headers: {
+                ...githubHeaders(cfg.token),
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify(body)
+            });
+          };
+
+          let res = await sendPut(sha);
+          if (res.status === 409) {
+            const refreshed = await fetchGitHubPatterns(cfg);
+            sha = refreshed.sha;
+            res = await sendPut(sha);
+          }
+
+          if (res.status === 401 || res.status === 403) {
+            throw new Error('Token inválido o sin permiso de escritura');
+          }
+          if (!res.ok) {
+            throw new Error(`GitHub HTTP ${res.status}`);
+          }
+
+          const resJson = await res.json();
+          if (resJson && resJson.content && resJson.content.sha) {
+            state.githubSha = resJson.content.sha;
+          }
+        };
+
+        githubWriteQueue = githubWriteQueue.then(run, run);
+        return githubWriteQueue;
       }
 
       function updateJsonSyncUI(extraNote = '') {
         let text = 'JSON: Local';
         let cls = 'json-sync-status';
-        if (state.syncMode === 'server') {
+        if (state.syncMode === 'github') {
+          text = `JSON: GitHub (${state.githubConfig.owner}/${state.githubConfig.repo})`;
+          cls = 'json-sync-status ok';
+        } else if (state.syncMode === 'server') {
           text = 'JSON: Auto (patrones.json)';
           cls = 'json-sync-status ok';
         } else if (state.syncMode === 'linked') {
@@ -1639,7 +1949,8 @@
         dom.jsonSyncStatus.textContent = text;
         dom.jsonSyncStatus.className = cls;
 
-        const showLink = state.syncMode !== 'server' && typeof window.showOpenFilePicker === 'function';
+        dom.btnGithubSync.textContent = state.githubConfig ? 'GitHub ✓' : 'Conectar GitHub';
+        const showLink = state.syncMode !== 'server' && state.syncMode !== 'github' && typeof window.showOpenFilePicker === 'function';
         dom.btnLinkJson.classList.toggle('hidden', !showLink);
       }
 
@@ -1656,6 +1967,7 @@
         state.userPatterns = clean.userPatterns;
         state.patternsUpdatedAt = clean.updatedAt || Date.now();
         state.editingUserPatternId = null;
+        if (clean.targetLiveSet !== undefined) state.targetLiveSet = clean.targetLiveSet;
         dom.inpCustomName.value = '';
 
         if (state.userPatterns.length > 0) {
@@ -1671,6 +1983,7 @@
 
         renderUserPatterns();
         updateCustomBoxUI();
+        updateLiveSetUI();
         saveSettings();
         resumeArpIfNotesHeld();
         return true;
@@ -1680,6 +1993,20 @@
         state.patternsUpdatedAt = Date.now();
         saveSettings();
         const payload = buildPatternsExportPayload();
+
+        if (state.githubConfig && state.githubConfig.token) {
+          updateJsonSyncUI('guardando en GitHub…');
+          try {
+            await pushPatternsToGitHub(payload);
+            state.syncMode = 'github';
+            updateJsonSyncUI();
+          } catch (err) {
+            const msg = err && err.message ? err.message : 'error al guardar en GitHub';
+            updateJsonSyncUI(msg);
+            showToast(`GitHub: ${msg}`, 'warn');
+          }
+          return;
+        }
 
         if (state.syncMode === 'server') {
           try {
@@ -1716,6 +2043,27 @@
       }
 
       async function initPatternSync() {
+        state.githubConfig = loadGitHubConfig();
+        if (state.githubConfig) {
+          try {
+            const ghRes = await fetchGitHubPatterns(state.githubConfig);
+            state.syncMode = 'github';
+            state.githubSha = ghRes.sha;
+            const cleanGh = ghRes.data ? sanitizePatternsPayload(ghRes.data) : null;
+            const applied = cleanGh ? applyLoadedPatternsPayload(cleanGh) : false;
+
+            const hasLocalData = state.userPatterns.length > 0 || Boolean(state.targetLiveSet);
+            const localNewer = hasLocalData && (!cleanGh || state.patternsUpdatedAt > cleanGh.updatedAt || (cleanGh.userPatterns.length === 0 && !cleanGh.targetLiveSet));
+            if ((ghRes.missing && hasLocalData) || (!applied && localNewer)) {
+              await persistPatternsToJson();
+            }
+            updateJsonSyncUI();
+            return;
+          } catch (err) {
+            updateJsonSyncUI('sin conexión (local)');
+          }
+        }
+
         const isHttp = location.protocol === 'http:' || location.protocol === 'https:';
         if (isHttp) {
           try {
@@ -1725,8 +2073,8 @@
               const cleanServer = sanitizePatternsPayload(data);
               state.syncMode = 'server';
               const applied = applyLoadedPatternsPayload(data);
-              if (!applied && state.userPatterns.length > 0 &&
-                  (!cleanServer || state.patternsUpdatedAt > cleanServer.updatedAt || cleanServer.userPatterns.length === 0)) {
+              if (!applied && (state.userPatterns.length > 0 || state.targetLiveSet) &&
+                  (!cleanServer || state.patternsUpdatedAt > cleanServer.updatedAt || (cleanServer.userPatterns.length === 0 && !cleanServer.targetLiveSet))) {
                 await persistPatternsToJson();
               }
               updateJsonSyncUI();
@@ -2152,22 +2500,95 @@
         }, delayMs);
       }
 
-      function sendLocalControl(enable) {
+      function sendLocalControl(enable, { silent = false } = {}) {
         const output = getSelectedMidiOutput();
         if (!output) {
-          showToast('Conecta primero la Salida MIDI de tu CK61.', 'warn');
+          if (!silent) showToast('Conecta primero la Salida MIDI de tu CK61.', 'warn');
           return;
         }
         try {
           output.send([0xB0 | (state.outChannel & 0x0f), 122, enable ? 127 : 0]);
           flashLedOut();
-          showToast(
-            enable ? 'Local Control ON (CC 122=127)' : 'Local Control OFF (CC 122=0)',
-            'success'
-          );
+          if (!silent) {
+            showToast(
+              enable ? 'Local Control ON (CC 122=127)' : 'Local Control OFF (CC 122=0)',
+              'success'
+            );
+          }
         } catch (_) {
-          showToast('Error al enviar Local Control.', 'error');
+          if (!silent) showToast('Error al enviar Local Control.', 'error');
         }
+      }
+
+      function setArpPowerUI(enabled, pausedByLiveSet = false) {
+        if (!enabled) {
+          dom.powerText.textContent = pausedByLiveSet ? 'EN PAUSA (Live Set)' : 'BYPASS (THRU)';
+          dom.btnPower.classList.remove('active');
+        } else {
+          dom.powerText.textContent = 'ARP ACTIVO';
+          dom.btnPower.classList.add('active');
+        }
+      }
+
+      function updateLiveSetUI() {
+        if (state.targetLiveSet) {
+          dom.liveSetTargetBadge.textContent = `Solo: ${formatLiveSet(state.targetLiveSet)}`;
+          dom.liveSetTargetBadge.className = state.liveSetPaused ? 'badge warn' : 'badge ok';
+        } else {
+          dom.liveSetTargetBadge.textContent = 'Todos los Live Sets';
+          dom.liveSetTargetBadge.className = 'badge';
+        }
+
+        dom.liveSetLastText.textContent = `Detectado: ${formatLiveSet(state.lastLiveSet)}`;
+        dom.btnLearnLiveSet.textContent = state.learningLiveSet ? 'Pulsa Live Set en CK61…' : 'Aprender Live Set';
+        dom.btnClearLiveSet.classList.toggle('hidden', !state.targetLiveSet);
+
+        const canUseLast = Boolean(state.lastLiveSet) &&
+          (!state.targetLiveSet || liveSetKey(state.lastLiveSet) !== liveSetKey(state.targetLiveSet));
+        dom.btnUseLastLiveSet.classList.toggle('hidden', !canUseLast);
+      }
+
+      function handleProgramChange(pc) {
+        flashLedIn();
+        const detected = {
+          msb: state.pendingBankMsb,
+          lsb: state.pendingBankLsb,
+          pc
+        };
+        state.lastLiveSet = detected;
+
+        if (state.learningLiveSet) {
+          state.learningLiveSet = false;
+          state.targetLiveSet = detected;
+          state.liveSetPaused = false;
+          state.arpEnabled = true;
+          sendLocalControl(false, { silent: true });
+          setArpPowerUI(true, false);
+          updateLiveSetUI();
+          persistPatternsToJson();
+          showToast(`Live Set fijado: ${formatLiveSet(detected)} (Local OFF)`, 'success');
+          return;
+        }
+
+        if (state.targetLiveSet) {
+          const matches = liveSetKey(detected) === liveSetKey(state.targetLiveSet);
+          if (matches) {
+            state.liveSetPaused = false;
+            state.arpEnabled = true;
+            sendLocalControl(false, { silent: true });
+            setArpPowerUI(true, false);
+            showToast(`Live Set activo (${formatLiveSet(detected)}): Arpegiador ON · Local OFF`, 'success');
+          } else {
+            state.liveSetPaused = true;
+            state.arpEnabled = false;
+            releaseAllNotes();
+            sendLocalControl(true, { silent: true });
+            setArpPowerUI(false, true);
+            showToast(`Otro Live Set (${formatLiveSet(detected)}): Arpegiador en pausa · Local ON`, 'info');
+          }
+        }
+
+        updateLiveSetUI();
       }
 
       function triggerPanic() {
@@ -2213,7 +2634,13 @@
           handleNoteOn(data1, data2);
         } else if (cmd === 0x80 || (cmd === 0x90 && data2 === 0)) {
           handleNoteOff(data1);
-        } else if (cmd === 0xB0 && data1 === 64) {
+        } else if (cmd === 0xB0 && data1 === 0) {
+          state.pendingBankMsb = data2;
+        } else if (cmd === 0xB0 && data1 === 32) {
+          state.pendingBankLsb = data2;
+        } else if (cmd === 0xC0) {
+          handleProgramChange(data1);
+        } else if (cmd === 0xB0 && data1 === 64 && !state.liveSetPaused) {
           const output = getSelectedMidiOutput();
           if (output) {
             output.send([0xB0 | (state.outChannel & 0x0f), 64, data2]);
@@ -2222,6 +2649,7 @@
       }
 
       function handleNoteOn(note, velocity = 100) {
+        if (state.liveSetPaused) return;
         ensureAudioContext();
 
         if (!state.arpEnabled) {
@@ -2275,6 +2703,7 @@
       }
 
       function handleNoteOff(note) {
+        if (state.liveSetPaused) return;
         if (!state.arpEnabled) {
           const output = getSelectedMidiOutput();
           if (output) {
@@ -2473,6 +2902,7 @@
         dom.inpCustomName.value = '';
         renderUserPatterns();
         updateCustomBoxUI();
+        updateLiveSetUI();
         saveSettings();
       }
 
@@ -2486,6 +2916,7 @@
         applyPatternEngineParams(active);
         renderUserPatterns();
         updateCustomBoxUI();
+        updateLiveSetUI();
         saveSettings();
         resumeArpIfNotesHeld();
       }
@@ -2879,12 +3310,44 @@
           state.arpEnabled = !state.arpEnabled;
           if (!state.arpEnabled) {
             releaseAllNotes();
-            dom.powerText.textContent = 'BYPASS (THRU)';
-            dom.btnPower.classList.remove('active');
+            setArpPowerUI(false, false);
           } else {
-            dom.powerText.textContent = 'ARP ACTIVO';
-            dom.btnPower.classList.add('active');
+            state.liveSetPaused = false;
+            setArpPowerUI(true, false);
+            updateLiveSetUI();
           }
+        });
+
+        dom.btnLearnLiveSet.addEventListener('click', () => {
+          state.learningLiveSet = !state.learningLiveSet;
+          updateLiveSetUI();
+          if (state.learningLiveSet) {
+            showToast('Selecciona ahora el Live Set deseado en tu Yamaha CK61.', 'info');
+          }
+        });
+
+        dom.btnUseLastLiveSet.addEventListener('click', () => {
+          if (!state.lastLiveSet) return;
+          state.targetLiveSet = { ...state.lastLiveSet };
+          state.learningLiveSet = false;
+          state.liveSetPaused = false;
+          state.arpEnabled = true;
+          sendLocalControl(false, { silent: true });
+          setArpPowerUI(true, false);
+          updateLiveSetUI();
+          persistPatternsToJson();
+          showToast(`Live Set fijado: ${formatLiveSet(state.targetLiveSet)} (Local OFF)`, 'success');
+        });
+
+        dom.btnClearLiveSet.addEventListener('click', () => {
+          state.targetLiveSet = null;
+          state.learningLiveSet = false;
+          state.liveSetPaused = false;
+          state.arpEnabled = true;
+          setArpPowerUI(true, false);
+          updateLiveSetUI();
+          persistPatternsToJson();
+          showToast('Arpegiador habilitado para todos los Live Sets.', 'info');
         });
 
         dom.btnPanic.addEventListener('click', triggerPanic);
@@ -2994,6 +3457,80 @@
             e.preventDefault();
             saveCurrentCustomPattern(false);
           }
+        });
+
+        dom.btnGithubSync.addEventListener('click', () => {
+          const cfg = state.githubConfig;
+          dom.inpGhRepo.value = cfg ? `${cfg.owner}/${cfg.repo}` : detectDefaultGitHubRepo();
+          dom.inpGhBranch.value = cfg ? cfg.branch : 'main';
+          dom.inpGhPath.value = cfg ? cfg.path : 'patrones.json';
+          dom.inpGhToken.value = '';
+          dom.inpGhToken.placeholder = cfg ? 'Token guardado (déjalo vacío para mantenerlo)' : 'github_pat_...';
+          dom.btnGhDisconnect.classList.toggle('hidden', !cfg);
+          dom.githubModal.classList.remove('hidden');
+        });
+
+        const closeGithubModal = () => dom.githubModal.classList.add('hidden');
+        dom.btnCloseGithub.addEventListener('click', closeGithubModal);
+        dom.githubModal.addEventListener('click', e => {
+          if (e.target === dom.githubModal) closeGithubModal();
+        });
+
+        dom.btnGhSave.addEventListener('click', async () => {
+          const repoRaw = dom.inpGhRepo.value.trim();
+          const parts = repoRaw.split('/').map(s => s.trim()).filter(Boolean);
+          if (parts.length !== 2) {
+            showToast('Introduce el repositorio como usuario/repo.', 'warn');
+            return;
+          }
+          const token = dom.inpGhToken.value.trim() || (state.githubConfig ? state.githubConfig.token : '');
+          if (!token) {
+            showToast('Introduce tu Token de GitHub.', 'warn');
+            return;
+          }
+          const cfg = {
+            owner: parts[0],
+            repo: parts[1],
+            branch: dom.inpGhBranch.value.trim() || 'main',
+            path: dom.inpGhPath.value.trim().replace(/^\/+/, '') || 'patrones.json',
+            token
+          };
+
+          dom.btnGhSave.disabled = true;
+          dom.btnGhSave.textContent = 'Conectando…';
+          try {
+            const ghRes = await fetchGitHubPatterns(cfg);
+            state.githubConfig = cfg;
+            state.githubSha = ghRes.sha;
+            state.syncMode = 'github';
+            saveGitHubConfig(cfg);
+
+            const cleanGh = ghRes.data ? sanitizePatternsPayload(ghRes.data) : null;
+            const applied = cleanGh ? applyLoadedPatternsPayload(cleanGh) : false;
+            const hasLocalData = state.userPatterns.length > 0 || Boolean(state.targetLiveSet);
+            if ((ghRes.missing && hasLocalData) || (!applied && hasLocalData)) {
+              await persistPatternsToJson();
+            }
+
+            updateJsonSyncUI();
+            closeGithubModal();
+            showToast('GitHub conectado y sincronizado.', 'success');
+          } catch (err) {
+            showToast(err && err.message ? err.message : 'No se pudo conectar con GitHub.', 'error');
+          } finally {
+            dom.btnGhSave.disabled = false;
+            dom.btnGhSave.textContent = 'Conectar y sincronizar';
+          }
+        });
+
+        dom.btnGhDisconnect.addEventListener('click', () => {
+          clearGitHubConfig();
+          state.githubConfig = null;
+          state.githubSha = null;
+          state.syncMode = 'local';
+          closeGithubModal();
+          initPatternSync();
+          showToast('GitHub desconectado.', 'info');
         });
 
         dom.btnLinkJson.addEventListener('click', linkJsonFile);
@@ -3108,6 +3645,7 @@
         syncEngineControlsUI();
         renderVirtualKeyboard();
         updateMonitorUI();
+        updateLiveSetUI();
         initMIDI();
         initPatternSync();
       });
