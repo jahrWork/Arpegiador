@@ -1,8 +1,12 @@
 {
   "version": 1,
-  "updatedAt": 1796339457712,
+  "updatedAt": 1796339492647,
   "activeUserPatternId": "p_mx7xotlw_c473",
-  "targetLiveSet": null,
+  "targetLiveSet": {
+    "msb": 63,
+    "lsb": 17,
+    "pc": 5
+  },
   "userPatterns": [
     {
       "id": "p_mx7xotlw_c473",
