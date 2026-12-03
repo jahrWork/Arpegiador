@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1796340851848,
+  "updatedAt": 1796340931048,
   "activeUserPatternId": "p_mx7xotlw_c473",
   "userPatterns": [
     {
@@ -16,7 +16,11 @@
         2,
         1
       ],
-      "liveSet": null,
+      "liveSet": {
+        "msb": 63,
+        "lsb": 17,
+        "pc": 5
+      },
       "bpm": 134,
       "rateId": "1/16",
       "octaves": 1,
