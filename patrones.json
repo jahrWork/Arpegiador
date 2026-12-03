@@ -1,12 +1,7 @@
 {
   "version": 1,
-  "updatedAt": 1796339499530,
+  "updatedAt": 1796340948535,
   "activeUserPatternId": "p_mx7xotlw_c473",
-  "targetLiveSet": {
-    "msb": 63,
-    "lsb": 17,
-    "pc": 5
-  },
   "userPatterns": [
     {
       "id": "p_mx7xotlw_c473",
@@ -21,6 +16,11 @@
         2,
         1
       ],
+      "liveSet": {
+        "msb": 63,
+        "lsb": 17,
+        "pc": 5
+      },
       "bpm": 134,
       "rateId": "1/16",
       "octaves": 1,
@@ -48,7 +48,8 @@
       "gate": 28,
       "swing": 0,
       "fixedVelocityMode": false,
-      "fixedVelocity": 100
+      "fixedVelocity": 100,
+      "liveSet": null
     },
     {
       "id": "p_mx7z2p7k_7mc6",
@@ -65,7 +66,8 @@
       "gate": 75,
       "swing": 0,
       "fixedVelocityMode": false,
-      "fixedVelocity": 100
+      "fixedVelocity": 100,
+      "liveSet": null
     }
   ]
 }
