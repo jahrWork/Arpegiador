@@ -169,6 +169,13 @@
       color: #fcd34d;
     }
 
+    .badge.cyan {
+      background: var(--cyan-soft);
+      border-color: rgba(34, 211, 238, 0.45);
+      color: #67e8f9;
+      font-family: var(--font-mono);
+    }
+
     .top-actions {
       display: flex;
       align-items: center;
@@ -430,6 +437,37 @@
 
     .pattern-btn.active .p-name { color: #fde68a; }
     .pattern-btn.active .p-sub { color: var(--amber); }
+
+    .p-name-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .p-ls-pill {
+      flex-shrink: 0;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 6px;
+      background: var(--cyan-soft);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      color: #67e8f9;
+    }
+
+    .custom-liveset-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
 
     /* Editor de patrón personalizado */
     .custom-box {
@@ -1047,6 +1085,7 @@
           <div class="brand-title">
             <h1>CK61 <span>ARP</span></h1>
             <span id="midiStatusBadge" class="badge">Iniciando MIDI…</span>
+            <span id="headerLiveSetBadge" class="badge cyan hidden" title="Live Set actual del Yamaha CK61">LS —</span>
           </div>
         </div>
       </div>
@@ -1121,15 +1160,10 @@
 
       <div class="liveset-bar">
         <div class="liveset-info">
-          <span class="mon-label">Live Set Arp</span>
-          <span id="liveSetTargetBadge" class="badge">Todos los Live Sets</span>
-          <span id="liveSetLastText" class="liveset-meta">Detectado: —</span>
+          <span class="mon-label">Live Set actual (CK61)</span>
+          <span id="liveSetCurrentBadge" class="badge">Sin detectar (cambia de Live Set en el CK61)</span>
         </div>
-        <div class="liveset-actions">
-          <button id="btnLearnLiveSet" type="button" class="btn-sm btn-amber-soft">Aprender Live Set</button>
-          <button id="btnUseLastLiveSet" type="button" class="btn-sm hidden">Fijar detectado</button>
-          <button id="btnClearLiveSet" type="button" class="btn-sm hidden">Usar en todos</button>
-        </div>
+        <span id="liveSetStatusText" class="liveset-meta">Sin patrones vinculados a Live Set</span>
       </div>
     </section>
 
@@ -1180,6 +1214,18 @@
             <button type="button" class="preset-chip" data-preset="1,2,1,3,2,3">1-2-1-3-2-3</button>
           </div>
 
+          <div class="custom-liveset-row">
+            <div class="liveset-info">
+              <span class="mon-label">Live Set del patrón</span>
+              <span id="editorLiveSetBadge" class="badge">Cualquiera</span>
+            </div>
+            <div class="liveset-actions">
+              <button id="btnLearnPatternLiveSet" type="button" class="btn-sm btn-amber-soft">Aprender del CK61</button>
+              <button id="btnUseCurrentLiveSet" type="button" class="btn-sm hidden">Usar actual</button>
+              <button id="btnClearPatternLiveSet" type="button" class="btn-sm hidden">Quitar</button>
+            </div>
+          </div>
+
           <div class="custom-save-row">
             <input id="inpCustomName" class="text-input" type="text" maxlength="24" placeholder="Nombre del patrón (ej. Balada 1)">
             <button id="btnSavePattern" type="button" class="btn-sm btn-amber-soft">Guardar patrón</button>
@@ -1187,7 +1233,7 @@
           </div>
 
           <p class="custom-hint">
-            1 = nota más grave del acorde. Si el número supera las notas pulsadas, sube a la siguiente octava. Al guardar se conservan también tempo, división, octavas, gate, swing y dinámica. Haz clic en un paso para quitarlo.
+            1 = nota más grave del acorde. Si supera las notas pulsadas, sube a la siguiente octava. Al guardar se conservan también tempo, división, octavas, gate, swing, dinámica y su Live Set asociado. Haz clic en un paso para quitarlo.
           </p>
         </div>
 
@@ -1321,7 +1367,7 @@
           <li>Pulsa <strong>Local OFF</strong> para que el teclado no dispare la nota directa además del arpegio. Al terminar, pulsa <strong>Local ON</strong>.</li>
           <li>Activa <strong>HOLD</strong> si quieres que el arpegio siga sonando al soltar el acorde; al pulsar un nuevo acorde completo reemplazará al anterior limpiamente.</li>
           <li><strong>Sincronización PC → iPad (Dropbox):</strong> en el PC abre <code>abrir_arpegiador.bat</code>. Cada patrón que guardes o actualices se escribirá automáticamente en <code>patrones.json</code> y dentro de este archivo HTML para que el iPad lo cargue automáticamente al abrirlo desde Dropbox.</li>
-          <li><strong>Solo en 1 Live Set del CK61:</strong> activa la transmisión de <code>Program Change / Bank Select</code> en el teclado (<code>[MENU] → General → MIDI</code>), pulsa <strong>Aprender Live Set</strong> y selecciona ese Live Set en el CK61. Al entrar en él activará el arpegio + <code>Local OFF</code>; al cambiar a otro Live Set lo pausará y volverá a <code>Local ON</code> automáticamente.</li>
+          <li><strong>Live Set por patrón en el CK61:</strong> activa la transmisión de <code>Program Change / Bank Select</code> en el teclado (<code>[MENU] → General → MIDI</code>). Al crear o editar un patrón pulsa <strong>Aprender del CK61</strong> (o <strong>Usar actual</strong>) y guarda. Al cambiar a ese Live Set se activará su patrón con <code>Local OFF</code>; en los Live Sets sin patrón asignado se pausará con <code>Local ON</code> automáticamente.</li>
         </ol>
       </div>
     </div>
@@ -1432,7 +1478,7 @@
         linkedFileHandle: null,
         githubConfig: null,
         githubSha: null,
-        targetLiveSet: null,
+        editorLiveSet: null,
         lastLiveSet: null,
         pendingBankMsb: null,
         pendingBankLsb: null,
@@ -1481,6 +1527,7 @@
       const $ = id => document.getElementById(id);
       const dom = {
         midiStatusBadge: $('midiStatusBadge'),
+        headerLiveSetBadge: $('headerLiveSetBadge'),
         noMidiBanner: $('noMidiBanner'),
         noMidiBannerText: $('noMidiBannerText'),
         btnOpenGuideFromBanner: $('btnOpenGuideFromBanner'),
@@ -1500,11 +1547,12 @@
         btnLocalOff: $('btnLocalOff'),
         btnLocalOn: $('btnLocalOn'),
         chkPreviewAudio: $('chkPreviewAudio'),
-        liveSetTargetBadge: $('liveSetTargetBadge'),
-        liveSetLastText: $('liveSetLastText'),
-        btnLearnLiveSet: $('btnLearnLiveSet'),
-        btnUseLastLiveSet: $('btnUseLastLiveSet'),
-        btnClearLiveSet: $('btnClearLiveSet'),
+        liveSetCurrentBadge: $('liveSetCurrentBadge'),
+        liveSetStatusText: $('liveSetStatusText'),
+        editorLiveSetBadge: $('editorLiveSetBadge'),
+        btnLearnPatternLiveSet: $('btnLearnPatternLiveSet'),
+        btnUseCurrentLiveSet: $('btnUseCurrentLiveSet'),
+        btnClearPatternLiveSet: $('btnClearPatternLiveSet'),
 
         btnLatch: $('btnLatch'),
         btnRetrigger: $('btnRetrigger'),
@@ -1602,7 +1650,6 @@
             customSteps: state.customSteps,
             userPatterns: state.userPatterns,
             patternsUpdatedAt: state.patternsUpdatedAt,
-            targetLiveSet: state.targetLiveSet,
             latch: state.latch,
             retrigger: state.retrigger,
             bpm: state.bpm,
@@ -1647,7 +1694,8 @@
           gate: Number.isFinite(p.gate) ? Math.max(15, Math.min(98, Math.round(p.gate))) : null,
           swing: Number.isFinite(p.swing) ? Math.max(0, Math.min(70, Math.round(p.swing))) : null,
           fixedVelocityMode: typeof p.fixedVelocityMode === 'boolean' ? p.fixedVelocityMode : null,
-          fixedVelocity: Number.isFinite(p.fixedVelocity) ? Math.max(10, Math.min(127, Math.round(p.fixedVelocity))) : null
+          fixedVelocity: Number.isFinite(p.fixedVelocity) ? Math.max(10, Math.min(127, Math.round(p.fixedVelocity))) : null,
+          liveSet: sanitizeLiveSet(p.liveSet)
         };
       }
 
@@ -1682,12 +1730,23 @@
         return ls ? `${ls.msb ?? '-'}:${ls.lsb ?? '-'}:${ls.pc}` : '';
       }
 
-      function formatLiveSet(ls) {
+      function formatLiveSetShort(ls) {
         if (!ls) return '—';
+        if (ls.msb === 63 && ls.lsb !== null && ls.lsb >= 0 && ls.lsb <= 19 && ls.pc >= 0 && ls.pc <= 7) {
+          return `LS ${ls.lsb + 1}-${ls.pc + 1}`;
+        }
         if (ls.msb !== null || ls.lsb !== null) {
           return `${ls.msb ?? 0}/${ls.lsb ?? 0} · PC ${ls.pc + 1}`;
         }
         return `PC ${ls.pc + 1}`;
+      }
+
+      function formatLiveSet(ls) {
+        if (!ls) return '—';
+        if (ls.msb === 63 && ls.lsb !== null && ls.lsb >= 0 && ls.lsb <= 19 && ls.pc >= 0 && ls.pc <= 7) {
+          return `LS ${ls.lsb + 1}-${ls.pc + 1} (Pág ${ls.lsb + 1} · #${ls.pc + 1})`;
+        }
+        return formatLiveSetShort(ls);
       }
 
       function loadSettings() {
@@ -1699,7 +1758,6 @@
           if (Number.isFinite(saved.patternsUpdatedAt) && saved.patternsUpdatedAt >= 0) {
             state.patternsUpdatedAt = saved.patternsUpdatedAt;
           }
-          state.targetLiveSet = sanitizeLiveSet(saved.targetLiveSet);
           if (Array.isArray(saved.userPatterns)) {
             state.userPatterns = saved.userPatterns
               .filter(p => p && typeof p.id === 'string' && p.id.trim() !== '' && typeof p.name === 'string')
@@ -1761,9 +1819,8 @@
         const activeUserPatternId = typeof data.activeUserPatternId === 'string'
           ? data.activeUserPatternId
           : null;
-        const targetLiveSet = sanitizeLiveSet(data.targetLiveSet);
 
-        return { updatedAt, activeUserPatternId, userPatterns, targetLiveSet };
+        return { updatedAt, activeUserPatternId, userPatterns };
       }
 
       function buildPatternsExportPayload() {
@@ -1771,7 +1828,6 @@
           version: 1,
           updatedAt: state.patternsUpdatedAt || Date.now(),
           activeUserPatternId: state.activeUserPatternId,
-          targetLiveSet: state.targetLiveSet,
           userPatterns: state.userPatterns
         };
       }
@@ -1967,7 +2023,6 @@
         state.userPatterns = clean.userPatterns;
         state.patternsUpdatedAt = clean.updatedAt || Date.now();
         state.editingUserPatternId = null;
-        if (clean.targetLiveSet !== undefined) state.targetLiveSet = clean.targetLiveSet;
         dom.inpCustomName.value = '';
 
         if (state.userPatterns.length > 0) {
@@ -2052,8 +2107,8 @@
             const cleanGh = ghRes.data ? sanitizePatternsPayload(ghRes.data) : null;
             const applied = cleanGh ? applyLoadedPatternsPayload(cleanGh) : false;
 
-            const hasLocalData = state.userPatterns.length > 0 || Boolean(state.targetLiveSet);
-            const localNewer = hasLocalData && (!cleanGh || state.patternsUpdatedAt > cleanGh.updatedAt || (cleanGh.userPatterns.length === 0 && !cleanGh.targetLiveSet));
+            const hasLocalData = state.userPatterns.length > 0;
+            const localNewer = hasLocalData && (!cleanGh || state.patternsUpdatedAt > cleanGh.updatedAt || cleanGh.userPatterns.length === 0);
             if ((ghRes.missing && hasLocalData) || (!applied && localNewer)) {
               await persistPatternsToJson();
             }
@@ -2073,8 +2128,8 @@
               const cleanServer = sanitizePatternsPayload(data);
               state.syncMode = 'server';
               const applied = applyLoadedPatternsPayload(data);
-              if (!applied && (state.userPatterns.length > 0 || state.targetLiveSet) &&
-                  (!cleanServer || state.patternsUpdatedAt > cleanServer.updatedAt || (cleanServer.userPatterns.length === 0 && !cleanServer.targetLiveSet))) {
+              if (!applied && state.userPatterns.length > 0 &&
+                  (!cleanServer || state.patternsUpdatedAt > cleanServer.updatedAt || cleanServer.userPatterns.length === 0)) {
                 await persistPatternsToJson();
               }
               updateJsonSyncUI();
@@ -2531,21 +2586,56 @@
       }
 
       function updateLiveSetUI() {
-        if (state.targetLiveSet) {
-          dom.liveSetTargetBadge.textContent = `Solo: ${formatLiveSet(state.targetLiveSet)}`;
-          dom.liveSetTargetBadge.className = state.liveSetPaused ? 'badge warn' : 'badge ok';
+        const hasAnyBound = state.userPatterns.some(p => Boolean(p.liveSet));
+        const matched = state.lastLiveSet
+          ? state.userPatterns.find(p => p.liveSet && liveSetKey(p.liveSet) === liveSetKey(state.lastLiveSet))
+          : null;
+
+        if (state.lastLiveSet) {
+          dom.headerLiveSetBadge.textContent = formatLiveSetShort(state.lastLiveSet);
+          dom.headerLiveSetBadge.classList.remove('hidden');
+          dom.liveSetCurrentBadge.textContent = formatLiveSet(state.lastLiveSet);
+          if (state.liveSetPaused) {
+            dom.liveSetCurrentBadge.className = 'badge warn';
+          } else if (matched) {
+            dom.liveSetCurrentBadge.className = 'badge ok';
+          } else {
+            dom.liveSetCurrentBadge.className = 'badge cyan';
+          }
         } else {
-          dom.liveSetTargetBadge.textContent = 'Todos los Live Sets';
-          dom.liveSetTargetBadge.className = 'badge';
+          dom.headerLiveSetBadge.classList.add('hidden');
+          dom.liveSetCurrentBadge.textContent = 'Sin detectar (cambia de Live Set en el CK61)';
+          dom.liveSetCurrentBadge.className = 'badge';
         }
 
-        dom.liveSetLastText.textContent = `Detectado: ${formatLiveSet(state.lastLiveSet)}`;
-        dom.btnLearnLiveSet.textContent = state.learningLiveSet ? 'Pulsa Live Set en CK61…' : 'Aprender Live Set';
-        dom.btnClearLiveSet.classList.toggle('hidden', !state.targetLiveSet);
+        const boundCount = state.userPatterns.filter(p => Boolean(p.liveSet)).length;
+        if (state.liveSetPaused) {
+          dom.liveSetStatusText.textContent = 'Sin patrón asignado aquí · En pausa (Local ON)';
+        } else if (matched && !state.editorOpen) {
+          dom.liveSetStatusText.textContent = `Patrón activo: "${matched.name}" · Local OFF`;
+        } else if (boundCount > 0) {
+          dom.liveSetStatusText.textContent = `${boundCount} ${boundCount === 1 ? 'patrón vinculado' : 'patrones vinculados'} a Live Set`;
+        } else {
+          dom.liveSetStatusText.textContent = 'Sin patrones vinculados a Live Set';
+        }
 
-        const canUseLast = Boolean(state.lastLiveSet) &&
-          (!state.targetLiveSet || liveSetKey(state.lastLiveSet) !== liveSetKey(state.targetLiveSet));
-        dom.btnUseLastLiveSet.classList.toggle('hidden', !canUseLast);
+        if (state.editorLiveSet) {
+          dom.editorLiveSetBadge.textContent = formatLiveSet(state.editorLiveSet);
+          dom.editorLiveSetBadge.className = 'badge ok';
+        } else {
+          dom.editorLiveSetBadge.textContent = 'Cualquiera';
+          dom.editorLiveSetBadge.className = 'badge';
+        }
+
+        dom.btnLearnPatternLiveSet.textContent = state.learningLiveSet ? 'Pulsa Live Set en CK61…' : 'Aprender del CK61';
+        dom.btnClearPatternLiveSet.classList.toggle('hidden', !state.editorLiveSet);
+
+        const canUseCurrent = Boolean(state.lastLiveSet) &&
+          (!state.editorLiveSet || liveSetKey(state.lastLiveSet) !== liveSetKey(state.editorLiveSet));
+        dom.btnUseCurrentLiveSet.classList.toggle('hidden', !canUseCurrent);
+        if (canUseCurrent) {
+          dom.btnUseCurrentLiveSet.textContent = `Usar actual (${formatLiveSetShort(state.lastLiveSet)})`;
+        }
       }
 
       function handleProgramChange(pc) {
@@ -2559,33 +2649,38 @@
 
         if (state.learningLiveSet) {
           state.learningLiveSet = false;
-          state.targetLiveSet = detected;
-          state.liveSetPaused = false;
-          state.arpEnabled = true;
-          sendLocalControl(false, { silent: true });
-          setArpPowerUI(true, false);
+          state.editorLiveSet = detected;
           updateLiveSetUI();
-          persistPatternsToJson();
-          showToast(`Live Set fijado: ${formatLiveSet(detected)} (Local OFF)`, 'success');
+          showToast(`Live Set asignado al patrón: ${formatLiveSetShort(detected)}. Pulsa Guardar/Actualizar.`, 'success');
           return;
         }
 
-        if (state.targetLiveSet) {
-          const matches = liveSetKey(detected) === liveSetKey(state.targetLiveSet);
-          if (matches) {
-            state.liveSetPaused = false;
-            state.arpEnabled = true;
-            sendLocalControl(false, { silent: true });
-            setArpPowerUI(true, false);
-            showToast(`Live Set activo (${formatLiveSet(detected)}): Arpegiador ON · Local OFF`, 'success');
-          } else {
-            state.liveSetPaused = true;
-            state.arpEnabled = false;
-            releaseAllNotes();
-            sendLocalControl(true, { silent: true });
-            setArpPowerUI(false, true);
-            showToast(`Otro Live Set (${formatLiveSet(detected)}): Arpegiador en pausa · Local ON`, 'info');
-          }
+        const hasAnyBound = state.userPatterns.some(p => Boolean(p.liveSet));
+        const matched = state.userPatterns.find(p => p.liveSet && liveSetKey(p.liveSet) === liveSetKey(detected));
+
+        if (matched) {
+          state.activeUserPatternId = matched.id;
+          state.editorOpen = false;
+          state.editingUserPatternId = null;
+          state.liveSetPaused = false;
+          state.arpEnabled = true;
+          dom.inpCustomName.value = '';
+          applyPatternEngineParams(matched);
+          sendLocalControl(false, { silent: true });
+          setArpPowerUI(true, false);
+          renderUserPatterns();
+          updateCustomBoxUI();
+          saveSettings();
+          resumeArpIfNotesHeld();
+          showToast(`${formatLiveSetShort(detected)} → "${matched.name}" (Local OFF)`, 'success');
+        } else if (hasAnyBound) {
+          state.liveSetPaused = true;
+          state.arpEnabled = false;
+          releaseAllNotes();
+          sendLocalControl(true, { silent: true });
+          setArpPowerUI(false, true);
+          renderUserPatterns();
+          showToast(`${formatLiveSetShort(detected)} · Sin patrón asignado (Local ON)`, 'info');
         }
 
         updateLiveSetUI();
@@ -2898,6 +2993,8 @@
       function startNewCustomPattern() {
         state.editorOpen = true;
         state.editingUserPatternId = null;
+        state.editorLiveSet = null;
+        state.learningLiveSet = false;
         state.customSteps = [];
         dom.inpCustomName.value = '';
         renderUserPatterns();
@@ -2910,6 +3007,8 @@
         if (state.userPatterns.length === 0) return;
         state.editorOpen = false;
         state.editingUserPatternId = null;
+        state.editorLiveSet = null;
+        state.learningLiveSet = false;
         dom.inpCustomName.value = '';
         const active = state.userPatterns.find(p => p.id === state.activeUserPatternId) || state.userPatterns[0];
         state.activeUserPatternId = active.id;
@@ -2938,6 +3037,7 @@
           card.className = `pattern-btn user-pattern-card${isActive ? ' active' : ''}`;
 
           const details = [
+            p.liveSet ? formatLiveSet(p.liveSet) : null,
             p.bpm ? `${p.bpm} BPM` : null,
             p.rateId || null,
             p.octaves ? `${p.octaves} oct` : null,
@@ -2949,9 +3049,20 @@
           ].filter(Boolean);
           if (details.length > 0) card.title = details.join(' · ');
 
+          const nameRow = document.createElement('span');
+          nameRow.className = 'p-name-row';
+
           const nameSpan = document.createElement('span');
           nameSpan.className = 'p-name';
           nameSpan.textContent = p.name;
+          nameRow.appendChild(nameSpan);
+
+          if (p.liveSet) {
+            const lsPill = document.createElement('span');
+            lsPill.className = 'p-ls-pill';
+            lsPill.textContent = formatLiveSetShort(p.liveSet);
+            nameRow.appendChild(lsPill);
+          }
 
           const subSpan = document.createElement('span');
           subSpan.className = 'p-sub';
@@ -2961,17 +3072,23 @@
             p.bpm ? `${p.bpm} BPM` : null
           ].filter(Boolean).join(' · ');
 
-          card.appendChild(nameSpan);
+          card.appendChild(nameRow);
           card.appendChild(subSpan);
 
           card.addEventListener('click', () => {
             state.activeUserPatternId = p.id;
             state.editorOpen = false;
             state.editingUserPatternId = null;
+            state.editorLiveSet = null;
+            state.learningLiveSet = false;
+            state.liveSetPaused = false;
+            state.arpEnabled = true;
             dom.inpCustomName.value = '';
             applyPatternEngineParams(p);
+            setArpPowerUI(true, false);
             renderUserPatterns();
             updateCustomBoxUI();
+            updateLiveSetUI();
             saveSettings();
             resumeArpIfNotesHeld();
           });
@@ -3010,6 +3127,7 @@
         const rawName = dom.inpCustomName.value.trim().slice(0, 24);
         const steps = [...state.customSteps];
         const engineParams = captureEngineParams();
+        const liveSet = state.editorLiveSet ? { ...state.editorLiveSet } : null;
         let toastMsg = '';
 
         if (!forceNew && state.editingUserPatternId) {
@@ -3020,6 +3138,7 @@
               id: existing.id,
               name: rawName || existing.name,
               steps,
+              liveSet,
               ...engineParams
             };
             state.activeUserPatternId = existing.id;
@@ -3030,7 +3149,7 @@
         if (!toastMsg && !forceNew && rawName) {
           const sameName = state.userPatterns.find(p => p.name.toLowerCase() === rawName.toLowerCase());
           if (sameName) {
-            Object.assign(sameName, { name: rawName, steps, ...engineParams });
+            Object.assign(sameName, { name: rawName, steps, liveSet, ...engineParams });
             state.activeUserPatternId = sameName.id;
             toastMsg = `Patrón actualizado: ${sameName.name}`;
           }
@@ -3041,16 +3160,22 @@
             ? (forceNew ? makeUniquePatternName(rawName) : rawName)
             : getNextDefaultPatternName();
           const id = `p_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
-          state.userPatterns.push({ id, name, steps, ...engineParams });
+          state.userPatterns.push({ id, name, steps, liveSet, ...engineParams });
           state.activeUserPatternId = id;
           toastMsg = `Patrón guardado: ${name}`;
         }
 
         state.editorOpen = false;
         state.editingUserPatternId = null;
+        state.editorLiveSet = null;
+        state.learningLiveSet = false;
+        state.liveSetPaused = false;
+        state.arpEnabled = true;
         dom.inpCustomName.value = '';
+        setArpPowerUI(true, false);
         renderUserPatterns();
         updateCustomBoxUI();
+        updateLiveSetUI();
         persistPatternsToJson();
         resumeArpIfNotesHeld();
         showToast(toastMsg, 'success');
@@ -3061,11 +3186,14 @@
         if (!found) return;
         state.customSteps = [...found.steps];
         state.editingUserPatternId = found.id;
+        state.editorLiveSet = found.liveSet ? { ...found.liveSet } : null;
+        state.learningLiveSet = false;
         state.editorOpen = true;
         dom.inpCustomName.value = found.name;
         applyPatternEngineParams(found);
         renderUserPatterns();
         updateCustomBoxUI();
+        updateLiveSetUI();
         resumeArpIfNotesHeld();
         dom.inpCustomName.focus();
       }
@@ -3074,12 +3202,18 @@
         state.userPatterns = state.userPatterns.filter(p => p.id !== id);
         if (state.editingUserPatternId === id) {
           state.editingUserPatternId = null;
+          state.editorLiveSet = null;
+          state.learningLiveSet = false;
           dom.inpCustomName.value = '';
         }
         if (state.userPatterns.length === 0) {
           state.activeUserPatternId = null;
           state.editorOpen = true;
           state.customSteps = [];
+          state.editorLiveSet = null;
+          state.liveSetPaused = false;
+          state.arpEnabled = true;
+          setArpPowerUI(true, false);
         } else if (state.activeUserPatternId === id) {
           const fallback = state.userPatterns[0];
           state.activeUserPatternId = fallback.id;
@@ -3087,6 +3221,7 @@
         }
         renderUserPatterns();
         updateCustomBoxUI();
+        updateLiveSetUI();
         persistPatternsToJson();
         showToast('Patrón eliminado.', 'warn');
       }
@@ -3318,36 +3453,26 @@
           }
         });
 
-        dom.btnLearnLiveSet.addEventListener('click', () => {
+        dom.btnLearnPatternLiveSet.addEventListener('click', () => {
           state.learningLiveSet = !state.learningLiveSet;
           updateLiveSetUI();
           if (state.learningLiveSet) {
-            showToast('Selecciona ahora el Live Set deseado en tu Yamaha CK61.', 'info');
+            showToast('Selecciona ahora el Live Set en tu Yamaha CK61.', 'info');
           }
         });
 
-        dom.btnUseLastLiveSet.addEventListener('click', () => {
+        dom.btnUseCurrentLiveSet.addEventListener('click', () => {
           if (!state.lastLiveSet) return;
-          state.targetLiveSet = { ...state.lastLiveSet };
+          state.editorLiveSet = { ...state.lastLiveSet };
           state.learningLiveSet = false;
-          state.liveSetPaused = false;
-          state.arpEnabled = true;
-          sendLocalControl(false, { silent: true });
-          setArpPowerUI(true, false);
           updateLiveSetUI();
-          persistPatternsToJson();
-          showToast(`Live Set fijado: ${formatLiveSet(state.targetLiveSet)} (Local OFF)`, 'success');
+          showToast(`Live Set asignado: ${formatLiveSetShort(state.editorLiveSet)}`, 'success');
         });
 
-        dom.btnClearLiveSet.addEventListener('click', () => {
-          state.targetLiveSet = null;
+        dom.btnClearPatternLiveSet.addEventListener('click', () => {
+          state.editorLiveSet = null;
           state.learningLiveSet = false;
-          state.liveSetPaused = false;
-          state.arpEnabled = true;
-          setArpPowerUI(true, false);
           updateLiveSetUI();
-          persistPatternsToJson();
-          showToast('Arpegiador habilitado para todos los Live Sets.', 'info');
         });
 
         dom.btnPanic.addEventListener('click', triggerPanic);
@@ -3507,7 +3632,7 @@
 
             const cleanGh = ghRes.data ? sanitizePatternsPayload(ghRes.data) : null;
             const applied = cleanGh ? applyLoadedPatternsPayload(cleanGh) : false;
-            const hasLocalData = state.userPatterns.length > 0 || Boolean(state.targetLiveSet);
+            const hasLocalData = state.userPatterns.length > 0;
             if ((ghRes.missing && hasLocalData) || (!applied && hasLocalData)) {
               await persistPatternsToJson();
             }
