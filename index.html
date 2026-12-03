@@ -1335,6 +1335,8 @@
         fixedVelocity: 100,
 
         midiAccess: null,
+        midiInputs: [],
+        midiOutputs: [],
         selectedInputId: '',
         selectedOutputId: '',
         outChannel: 0,
@@ -1930,6 +1932,9 @@
       // =====================================================================
       // 7. WEB MIDI API (AUTO-DETECCIÓN YAMAHA CK61)
       // =====================================================================
+      const isIOSDevice = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
       function enableFallbackPreview(badgeText) {
         state.previewAudio = true;
         dom.chkPreviewAudio.checked = true;
@@ -1938,7 +1943,46 @@
         dom.midiStatusBadge.className = 'badge warn';
       }
 
-      async function initMIDI() {
+      // Extrae puertos MIDI de forma compatible con Map estándar y shims antiguos (iOS Web MIDI Browser)
+      function extractMidiPorts(collection) {
+        if (!collection) return [];
+        let src = collection;
+        if (typeof src === 'function') {
+          try { src = src(); } catch (_) { return []; }
+        }
+        const list = [];
+        if (Array.isArray(src)) {
+          for (const p of src) { if (p) list.push(p); }
+        } else {
+          if (typeof src.values === 'function') {
+            try {
+              const it = src.values();
+              if (it && typeof it.next === 'function') {
+                for (let step = it.next(); step && !step.done; step = it.next()) {
+                  if (step.value) list.push(step.value);
+                }
+              }
+            } catch (_) { /* Fallback abajo */ }
+          }
+          if (list.length === 0 && typeof src.forEach === 'function') {
+            try {
+              src.forEach(p => { if (p) list.push(p); });
+            } catch (_) { /* Ignorar */ }
+          }
+        }
+        list.forEach((dev, idx) => {
+          dev.__portKey = String(dev.id !== undefined && dev.id !== null ? dev.id : idx);
+        });
+        return list;
+      }
+
+      let midiRetryTimers = [];
+      function clearMidiRetryTimers() {
+        midiRetryTimers.forEach(t => clearTimeout(t));
+        midiRetryTimers = [];
+      }
+
+      async function initMIDI(notify = false) {
         if (!navigator.requestMIDIAccess) {
           enableFallbackPreview('Web MIDI no soportado');
           return;
@@ -1953,19 +1997,37 @@
         } catch (_) { /* Continuar */ }
 
         try {
-          state.midiAccess = await navigator.requestMIDIAccess({ sysex: false });
+          try {
+            state.midiAccess = await navigator.requestMIDIAccess({ sysex: false });
+          } catch (_) {
+            state.midiAccess = await navigator.requestMIDIAccess();
+          }
           dom.noMidiBanner.classList.add('hidden');
-          state.midiAccess.onstatechange = () => refreshMIDIDevices(true);
-          refreshMIDIDevices(false);
-        } catch (_) {
-          enableFallbackPreview('Sin permiso MIDI (Preview)');
+          try {
+            state.midiAccess.onstatechange = () => refreshMIDIDevices(true);
+          } catch (_) { /* Algunos shims no soportan onstatechange */ }
+
+          refreshMIDIDevices(notify);
+          clearMidiRetryTimers();
+          if (state.midiInputs.length === 0 && state.midiOutputs.length === 0) {
+            midiRetryTimers.push(setTimeout(() => refreshMIDIDevices(false), 450));
+            midiRetryTimers.push(setTimeout(() => refreshMIDIDevices(false), 1300));
+          }
+        } catch (err) {
+          const errName = err && err.name ? ` (${err.name})` : '';
+          enableFallbackPreview(`Sin permiso MIDI${errName}`);
         }
       }
 
       function refreshMIDIDevices(notify = false) {
         if (!state.midiAccess) return;
-        const inputs = Array.from(state.midiAccess.inputs.values());
-        const outputs = Array.from(state.midiAccess.outputs.values());
+        state.midiInputs.forEach(inp => { inp.onmidimessage = null; });
+
+        const inputs = extractMidiPorts(state.midiAccess.inputs);
+        const outputs = extractMidiPorts(state.midiAccess.outputs);
+        state.midiInputs = inputs;
+        state.midiOutputs = outputs;
+
         const prevIn = state.selectedInputId;
         const prevOut = state.selectedOutputId;
 
@@ -1975,7 +2037,7 @@
           selectEl.innerHTML = `<option value="">${emptyText}</option>`;
           list.forEach(dev => {
             const opt = document.createElement('option');
-            opt.value = dev.id;
+            opt.value = dev.__portKey;
             opt.textContent = `${dev.name || 'MIDI'}${dev.manufacturer ? ` (${dev.manufacturer})` : ''}`;
             selectEl.appendChild(opt);
           });
@@ -1985,9 +2047,10 @@
         populate(dom.selMidiOut, outputs, '— Seleccionar Salida —');
 
         const pickPreferred = (list, prevId) => {
-          if (prevId && list.some(d => d.id === prevId)) return prevId;
-          const ck = list.find(d => /ck\s*61|ck\s*88|yamaha/i.test(`${d.name} ${d.manufacturer}`));
-          return ck ? ck.id : (list[0]?.id || '');
+          const prevStr = prevId !== undefined && prevId !== null ? String(prevId) : '';
+          if (prevStr && list.some(d => d.__portKey === prevStr)) return prevStr;
+          const ck = list.find(d => /ck\s*61|ck\s*88|yamaha/i.test(`${d.name || ''} ${d.manufacturer || ''}`));
+          return ck ? ck.__portKey : (list[0]?.__portKey || '');
         };
 
         state.selectedInputId = pickPreferred(inputs, prevIn);
@@ -1999,8 +2062,12 @@
 
         const outDev = getSelectedMidiOutput();
         if (inputs.length > 0 || outputs.length > 0) {
-          const isYamaha = outDev && /ck|yamaha/i.test(`${outDev.name} ${outDev.manufacturer}`);
-          dom.midiStatusBadge.textContent = isYamaha ? `Conectado: ${outDev.name}` : `MIDI Listo (${outputs.length} OUT)`;
+          clearMidiRetryTimers();
+          const refDev = outDev || inputs[0];
+          const isYamaha = refDev && /ck|yamaha/i.test(`${refDev.name || ''} ${refDev.manufacturer || ''}`);
+          dom.midiStatusBadge.textContent = isYamaha
+            ? `Conectado: ${refDev.name}`
+            : `MIDI Listo (${inputs.length} IN / ${outputs.length} OUT)`;
           dom.midiStatusBadge.className = 'badge ok';
           if (notify) showToast(`Puertos MIDI actualizados (${inputs.length} IN / ${outputs.length} OUT)`, 'success');
         } else {
@@ -2015,16 +2082,27 @@
 
       function bindSelectedInput() {
         if (!state.midiAccess) return;
-        state.midiAccess.inputs.forEach(inp => { inp.onmidimessage = null; });
+        state.midiInputs.forEach(inp => { inp.onmidimessage = null; });
         if (state.selectedInputId) {
-          const inp = state.midiAccess.inputs.get(state.selectedInputId);
-          if (inp) inp.onmidimessage = handleMidiMessage;
+          const targetKey = String(state.selectedInputId);
+          const inp = state.midiInputs.find(d => d.__portKey === targetKey);
+          if (inp) {
+            inp.onmidimessage = handleMidiMessage;
+            if (typeof inp.open === 'function') {
+              try { Promise.resolve(inp.open()).catch(() => {}); } catch (_) {}
+            }
+          }
         }
       }
 
       function getSelectedMidiOutput() {
         if (!state.midiAccess || !state.selectedOutputId) return null;
-        return state.midiAccess.outputs.get(state.selectedOutputId) || null;
+        const targetKey = String(state.selectedOutputId);
+        const out = state.midiOutputs.find(d => d.__portKey === targetKey) || null;
+        if (out && typeof out.open === 'function' && out.connection === 'closed') {
+          try { Promise.resolve(out.open()).catch(() => {}); } catch (_) {}
+        }
+        return out;
       }
 
       function sendMidiNote(note, velocity, playTimeMs, gateMs, customStepIdx = -1) {
@@ -2032,21 +2110,40 @@
         const clampedVel = Math.max(1, Math.min(127, Math.round(velocity)));
         const ch = state.outChannel & 0x0f;
         const output = getSelectedMidiOutput();
+        const delayMs = Math.max(0, playTimeMs - performance.now());
+
+        const sendFallbackScheduled = () => {
+          setTimeout(() => {
+            try {
+              output.send([0x90 | ch, clampedNote, clampedVel]);
+              state.activeMidiOutNotes.add(clampedNote);
+            } catch (_) {}
+          }, delayMs);
+          setTimeout(() => {
+            try {
+              output.send([0x80 | ch, clampedNote, 0]);
+              state.activeMidiOutNotes.delete(clampedNote);
+            } catch (_) {}
+          }, delayMs + gateMs);
+        };
 
         if (output) {
-          try {
-            output.send([0x90 | ch, clampedNote, clampedVel], playTimeMs);
-            output.send([0x80 | ch, clampedNote, 0], playTimeMs + gateMs);
-            state.activeMidiOutNotes.add(clampedNote);
-            setTimeout(() => {
-              state.activeMidiOutNotes.delete(clampedNote);
-            }, Math.max(0, (playTimeMs + gateMs) - performance.now() + 20));
-          } catch (err) {
-            console.error('Error MIDI Out:', err);
+          if (isIOSDevice) {
+            sendFallbackScheduled();
+          } else {
+            try {
+              output.send([0x90 | ch, clampedNote, clampedVel], playTimeMs);
+              output.send([0x80 | ch, clampedNote, 0], playTimeMs + gateMs);
+              state.activeMidiOutNotes.add(clampedNote);
+              setTimeout(() => {
+                state.activeMidiOutNotes.delete(clampedNote);
+              }, Math.max(0, delayMs + gateMs + 20));
+            } catch (_) {
+              sendFallbackScheduled();
+            }
           }
         }
 
-        const delayMs = Math.max(0, playTimeMs - performance.now());
         playPreviewNote(clampedNote, clampedVel, delayMs / 1000, gateMs / 1000);
 
         setTimeout(() => {
@@ -2815,8 +2912,11 @@
           saveSettings();
         });
         dom.btnRefreshMidi.addEventListener('click', () => {
-          if (state.midiAccess) refreshMIDIDevices(true);
-          else initMIDI();
+          if (!state.midiAccess || (state.midiInputs.length === 0 && state.midiOutputs.length === 0)) {
+            initMIDI(true);
+          } else {
+            refreshMIDIDevices(true);
+          }
         });
         dom.btnLocalOff.addEventListener('click', () => sendLocalControl(false));
         dom.btnLocalOn.addEventListener('click', () => sendLocalControl(true));
