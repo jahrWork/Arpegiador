@@ -15,7 +15,7 @@ from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
 PATTERNS_FILE = BASE_DIR / "patrones.json"
-HTML_FILE = BASE_DIR / "ck61_arpeggiator.html"
+HTML_FILE = BASE_DIR / "index.html"
 DEFAULT_PORT = 8765
 
 EMBEDDED_RE = re.compile(
@@ -116,7 +116,7 @@ class ArpHandler(http.server.SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
     def end_headers(self):
-        if self.path in ("/", "/ck61_arpeggiator.html", "/patrones.json"):
+        if self.path in ("/", "/index.html", "/patrones.json"):
             self.send_header("Cache-Control", "no-store")
         super().end_headers()
 
@@ -124,7 +124,7 @@ class ArpHandler(http.server.SimpleHTTPRequestHandler):
         clean_path = self.path.split("?", 1)[0]
         if clean_path == "/":
             self.send_response(302)
-            self.send_header("Location", "/ck61_arpeggiator.html")
+            self.send_header("Location", "/index.html")
             self.end_headers()
             return
         if clean_path == "/api/ping":
@@ -208,7 +208,7 @@ def main():
     parser.add_argument("--no-browser", action="store_true")
     args = parser.parse_args()
 
-    app_url = f"http://localhost:{args.port}/ck61_arpeggiator.html"
+    app_url = f"http://localhost:{args.port}/index.html"
 
     if ping_existing(args.port):
         print(f"CK61 ARP ya esta en marcha en {app_url}")
