@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1796340948535,
+  "updatedAt": 1796751617543,
   "activeUserPatternId": "p_mx7xotlw_c473",
   "userPatterns": [
     {
@@ -16,18 +16,18 @@
         2,
         1
       ],
-      "liveSet": {
-        "msb": 63,
-        "lsb": 17,
-        "pc": 5
-      },
       "bpm": 134,
       "rateId": "1/16",
       "octaves": 1,
       "gate": 75,
       "swing": 0,
       "fixedVelocityMode": false,
-      "fixedVelocity": 100
+      "fixedVelocity": 100,
+      "liveSet": {
+        "msb": 63,
+        "lsb": 17,
+        "pc": 5
+      }
     },
     {
       "id": "p_mx7xvivd_0z2m",
